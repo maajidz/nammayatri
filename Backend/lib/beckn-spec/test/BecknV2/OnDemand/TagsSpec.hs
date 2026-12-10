@@ -174,21 +174,27 @@ spec = describe "BecknV2.OnDemand.Tags" $ do
     it "creates tag group for BLIND_LOW_VISION" $ do
       let groups = mkDisabilityTagGroups (Just "BLIND_LOW_VISION")
       length groups `shouldBe` 1
-      let grp = head groups
-      -- Check descriptor code is DISABILITY_VIS
-      (Spec.tagGroupDescriptor grp >>= Spec.descriptorCode) `shouldBe` Just "DISABILITY_VIS"
+      case groups of
+        (grp : _) ->
+          -- Check descriptor code is DISABILITY_VIS
+          (Spec.tagGroupDescriptor grp >>= Spec.descriptorCode) `shouldBe` Just "DISABILITY_VIS"
+        [] -> expectationFailure "expected non-empty disability tag groups"
 
     it "creates tag group with DISABILITY_TYPE tag inside" $ do
       let groups = mkDisabilityTagGroups (Just "HEAR_IMPAIRMENT")
       length groups `shouldBe` 1
-      let grp = head groups
-      (Spec.tagGroupDescriptor grp >>= Spec.descriptorCode) `shouldBe` Just "DISABILITY_HEA"
-      -- Check there's a tag with code DISABILITY_TYPE
-      let tags = fromMaybe [] (Spec.tagGroupList grp)
-      length tags `shouldBe` 1
-      let tag = head tags
-      (tag.tagDescriptor >>= (.descriptorCode)) `shouldBe` Just "DISABILITY_TYPE"
-      tag.tagValue `shouldBe` Just "HEAR_IMPAIRMENT"
+      case groups of
+        (grp : _) -> do
+          (Spec.tagGroupDescriptor grp >>= Spec.descriptorCode) `shouldBe` Just "DISABILITY_HEA"
+          -- Check there's a tag with code DISABILITY_TYPE
+          let tags = fromMaybe [] (Spec.tagGroupList grp)
+          length tags `shouldBe` 1
+          case tags of
+            (tag : _) -> do
+              (tag.tagDescriptor >>= (.descriptorCode)) `shouldBe` Just "DISABILITY_TYPE"
+              tag.tagValue `shouldBe` Just "HEAR_IMPAIRMENT"
+            [] -> expectationFailure "expected non-empty tag list"
+        [] -> expectationFailure "expected non-empty disability tag groups"
 
   -- ================================================================
   -- getFullTagGroup construction
@@ -313,7 +319,10 @@ spec = describe "BecknV2.OnDemand.Tags" $ do
       result `shouldSatisfy` isJust
       let groups = fromJust result
       length groups `shouldBe` 1
-      (Spec.tagGroupDescriptor (head groups) >>= Spec.descriptorCode) `shouldBe` Just "BAP_TERMS"
+      case groups of
+        (grp : _) ->
+          (Spec.tagGroupDescriptor grp >>= Spec.descriptorCode) `shouldBe` Just "BAP_TERMS"
+        [] -> expectationFailure "expected non-empty tag groups"
 
     it "v2.1.0 BPP_TERMS tags group correctly" $ do
       let tagList =
@@ -325,7 +334,10 @@ spec = describe "BecknV2.OnDemand.Tags" $ do
       result `shouldSatisfy` isJust
       let groups = fromJust result
       length groups `shouldBe` 1
-      (Spec.tagGroupDescriptor (head groups) >>= Spec.descriptorCode) `shouldBe` Just "BPP_TERMS"
+      case groups of
+        (grp : _) ->
+          (Spec.tagGroupDescriptor grp >>= Spec.descriptorCode) `shouldBe` Just "BPP_TERMS"
+        [] -> expectationFailure "expected non-empty tag groups"
 
     it "mixed v2.0.0 and v2.1.0 tags group separately" $ do
       let tagList =
