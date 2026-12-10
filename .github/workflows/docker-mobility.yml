@@ -1,13 +1,18 @@
-# Srinagar owned-fleet — single mobility image CI (template)
-# Copy to your nammayatri fork as .github/workflows/docker-mobility.yml
-# Baseline: upstream nammayatri @ 4b742bf — docker.nix + dockerImage flake output
+# XOXO Cabs — single mobility image CI
+# Baseline: nammayatri @ 4b742bf — Backend/nix/docker.nix + dockerImage flake output
 
 name: Docker mobility image
 
 on:
   push:
     branches: [main, xoxo/main]
+    tags: [xoxo-v*]
   workflow_dispatch:
+    inputs:
+      extra_image_tag:
+        description: Optional additional GHCR tag (e.g. staging-smoke)
+        required: false
+        type: string
 
 concurrency:
   group: docker-mobility-${{ github.ref }}
@@ -18,7 +23,6 @@ permissions:
   packages: write
 
 env:
-  # TODO: set after fork — align with Backend/nix/docker.nix imageName or retag on push
   GHCR_IMAGE: ghcr.io/maajidz/xoxo-cabs-mobility
   IMAGE_TAG: ${{ github.sha }}
   NIX_CONFIG: max-call-depth=1000000
@@ -41,6 +45,7 @@ jobs:
       - name: Build dockerImage (Linux x86_64)
         run: |
           set -euo pipefail
+          # flake output alias: .#dockerImage == .#packages.x86_64-linux.dockerImage
           nix build .#packages.x86_64-linux.dockerImage --print-build-logs -o ./docker-result
           echo "image_path=$(readlink -f ./docker-result)" >> "$GITHUB_ENV"
 
@@ -57,12 +62,36 @@ jobs:
         uses: imjasonh/setup-crane@v0.4
 
       - name: Push to GHCR
+        env:
+          EXTRA_IMAGE_TAG: ${{ inputs.extra_image_tag }}
         run: |
+          set -euo pipefail
           echo "${{ secrets.GITHUB_TOKEN }}" | crane auth login ghcr.io -u "${{ github.actor }}" --password-stdin
-          crane push image.tar "${{ env.GHCR_IMAGE }}:${{ env.IMAGE_TAG }}"
-          crane push image.tar "${{ env.GHCR_IMAGE }}:${{ github.sha }}"
-          SHORT="${GITHUB_SHA::7}"
-          crane push image.tar "${{ env.GHCR_IMAGE }}:${SHORT}"
+
+          tags=()
+          tags+=("${GITHUB_SHA}")
+          tags+=("${GITHUB_SHA::7}")
+
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            tags+=("${GITHUB_REF_NAME}")
+          fi
+
+          if [[ "${GITHUB_REF}" == "refs/heads/main" || "${GITHUB_REF}" == "refs/heads/xoxo/main" ]]; then
+            tags+=("latest")
+          fi
+
+          if [[ -n "${EXTRA_IMAGE_TAG:-}" ]]; then
+            tags+=("${EXTRA_IMAGE_TAG}")
+          fi
+
+          seen="|"
+          for tag in "${tags[@]}"; do
+            case "$seen" in *"|${tag}|"*) continue ;; esac
+            seen="${seen}${tag}|"
+            echo "Pushing ${GHCR_IMAGE}:${tag}"
+            crane push image.tar "${GHCR_IMAGE}:${tag}"
+          done
+
           crane auth logout ghcr.io
 
       - name: Upload image tarball (artifact)
