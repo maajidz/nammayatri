@@ -124,6 +124,9 @@ in
           # store-0.7.20's test suite references `CTimer`, which base-4.19
           # (GHC 9.8) dropped from Foreign.C.Types; the library itself builds.
           store.check = false;
+          # conduit-extra-1.3.8 test suite intermittently deadlocks in CI
+          # (thread blocked indefinitely in an MVar operation).
+          conduit-extra.check = false;
           # Test suite shells out to `which` / infozip; not on PATH in darwin Nix sandbox.
           zip-archive.check = false;
           google-cloud-pubsub.check = false;
