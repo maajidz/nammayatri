@@ -1,0 +1,64 @@
+# Reusable supply-chain gate — SBOM (Syft) + vulnerability scan (Trivy)
+# Invoke from docker-mobility.yml or run standalone via workflow_dispatch with image_ref input.
+
+name: SBOM and Trivy gate
+
+on:
+  workflow_call:
+    inputs:
+      image_ref:
+        description: Full image reference (e.g. ghcr.io/org/nammayatri-mobility:abc1234)
+        required: true
+        type: string
+      fail_on_severity:
+        description: Comma-separated severities that fail the job
+        required: false
+        type: string
+        default: CRITICAL
+  workflow_dispatch:
+    inputs:
+      image_ref:
+        description: Image to scan
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Log in to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Generate SBOM (Syft)
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ inputs.image_ref }}
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-${{ github.run_id }}
+          path: sbom.cdx.json
+          retention-days: 30
+
+      - name: Trivy scan (gate)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ inputs.image_ref }}
+          format: table
+          exit-code: 1
+          severity: ${{ inputs.fail_on_severity || 'CRITICAL' }}
+          ignore-unfixed: true
+
+      # Optional: pin base images by digest in fork (document in docs/ops/docker-image-build.md)
+      - name: Stub — digest pin checklist
+        if: always()
+        run: |
+          echo "::notice::Review Trivy report; pin OCI base layers via nix/dockerTools or crane digest in deploy manifests."

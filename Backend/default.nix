@@ -1,4 +1,7 @@
-{ inputs, ... }:
+{ inputs, lib, ... }:
+let
+  dbManagerEnabled = (builtins.getEnv "NAMMA_DB_MANAGER") == "1";
+in
 {
   imports = [
     ./nix/debug.nix
@@ -7,9 +10,8 @@
     ./nix/run-mobility-stack.nix
     ./nix/arion-configuration.nix
     ./nix/osrm.nix
-    ./nix/db-manager.nix
     ./load-test
-  ];
+  ] ++ lib.optionals dbManagerEnabled [ ./nix/db-manager.nix ];
   perSystem = { config, self', pkgs, lib, system, ... }:
     let
       # Packages to exclude from CI builds (not needed for production deployment)

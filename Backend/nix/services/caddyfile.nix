@@ -15,6 +15,7 @@
 # path prefix is stripped before forwarding (handle_path).
 { ports }:
 let
+  dbManagerEnabled = (builtins.getEnv "NAMMA_DB_MANAGER") == "1";
   # Services exposed via the reverse proxy. Path is always /<service-name>;
   # the port is looked up from the same `ports` attrset by key. Keep this
   # list to HTTP-facing services only — skip DBs, Redis, Kafka, metrics
@@ -34,9 +35,10 @@ let
     "test-context-api"
     "metabase"
     "victoria-metrics"
+  ] ++ (if dbManagerEnabled then [
     "db-manager-frontend"
     "db-manager-backend"
-  ];
+  ] else [ ]);
 
   caddyPort = ports.caddy-reverse-proxy or (throw "caddy-reverse-proxy port not defined in ports.nix");
 

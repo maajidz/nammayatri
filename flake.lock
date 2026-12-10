@@ -796,17 +796,12 @@
     "db-manager-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1784068184,
-        "narHash": "sha256-FmOV5dATivtMslphm0J6PiY5OoJKc/SI4ML8U+FB8PM=",
-        "owner": "nammayatri",
-        "repo": "Multi-Cloud-DB-Manager",
-        "rev": "5b4bafb60825a0f584a8646bbdc9b3e00b45fdee",
-        "type": "github"
+        "path": "./Backend/nix/stubs/db-manager-src",
+        "type": "path"
       },
       "original": {
-        "owner": "nammayatri",
-        "repo": "Multi-Cloud-DB-Manager",
-        "type": "github"
+        "path": "./Backend/nix/stubs/db-manager-src",
+        "type": "path"
       }
     },
     "easy-purescript-nix": {

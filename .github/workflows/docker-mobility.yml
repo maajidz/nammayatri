@@ -1,0 +1,96 @@
+# Srinagar owned-fleet — single mobility image CI (template)
+# Copy to your nammayatri fork as .github/workflows/docker-mobility.yml
+# Baseline: upstream nammayatri @ 4b742bf — docker.nix + dockerImage flake output
+
+name: Docker mobility image
+
+on:
+  push:
+    branches: [main, xoxo/main]
+  workflow_dispatch:
+
+concurrency:
+  group: docker-mobility-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  # TODO: set after fork — align with Backend/nix/docker.nix imageName or retag on push
+  GHCR_IMAGE: ghcr.io/maajidz/xoxo-cabs-mobility
+  IMAGE_TAG: ${{ github.sha }}
+  NIX_CONFIG: max-call-depth=1000000
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    outputs:
+      image_ref: ${{ env.GHCR_IMAGE }}:${{ env.IMAGE_TAG }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Set up Magic Nix Cache
+        uses: DeterminateSystems/magic-nix-cache-action@main
+
+      - name: Build dockerImage (Linux x86_64)
+        run: |
+          set -euo pipefail
+          nix build .#packages.x86_64-linux.dockerImage --print-build-logs -o ./docker-result
+          echo "image_path=$(readlink -f ./docker-result)" >> "$GITHUB_ENV"
+
+      - name: Resolve Nix image coordinates
+        run: |
+          nix eval --raw .#packages.x86_64-linux.dockerImage.imageName
+          nix eval --raw .#packages.x86_64-linux.dockerImage.imageTag
+
+      - name: Export OCI tarball
+        run: |
+          gunzip -c "${{ env.image_path }}" > image.tar 2>/dev/null || cp "${{ env.image_path }}" image.tar
+
+      - name: Install crane
+        uses: imjasonh/setup-crane@v0.4
+
+      - name: Push to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | crane auth login ghcr.io -u "${{ github.actor }}" --password-stdin
+          crane push image.tar "${{ env.GHCR_IMAGE }}:${{ env.IMAGE_TAG }}"
+          crane push image.tar "${{ env.GHCR_IMAGE }}:${{ github.sha }}"
+          SHORT="${GITHUB_SHA::7}"
+          crane push image.tar "${{ env.GHCR_IMAGE }}:${SHORT}"
+          crane auth logout ghcr.io
+
+      - name: Upload image tarball (artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobility-docker-image
+          path: image.tar
+          retention-days: 3
+
+  supply-chain:
+    needs: build-and-push
+    uses: ./.github/workflows/sbom-trivy-gate.yml
+    with:
+      image_ref: ${{ needs.build-and-push.outputs.image_ref }}
+      fail_on_severity: CRITICAL
+    secrets: inherit
+
+  smoke:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Load tarball from artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mobility-docker-image
+
+      - name: rider-app-exe --help
+        run: |
+          docker load -i image.tar
+          IMG="$(docker images --format '{{.Repository}}:{{.Tag}}' | head -1)"
+          docker run --rm --entrypoint rider-app-exe "$IMG" --help | head -20

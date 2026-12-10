@@ -13,6 +13,7 @@ let
     then (builtins.fromJSON (builtins.readFile (/. + registryPath))).users.${devKey}.ports or null
     else null;
   ports = if registryPorts != null then registryPorts else import ./ports.nix;
+  dbManagerEnabled = (builtins.getEnv "NAMMA_DB_MANAGER") == "1";
   pcLib = import ny.inputs.common.inputs.process-compose-flake.lib { inherit lib; };
   # pkgs.glibcLocales is null off Linux, and interpolating null anywhere in a
   # process command fails the WHOLE process-compose derivation with a bare
@@ -422,8 +423,10 @@ in
           "mock-server"
           "test-context-api"
           "victoria-metrics"
+        ] ++ lib.optionals dbManagerEnabled [
           "db-manager-backend"
           "db-manager-frontend"
+        ] ++ [
           "control-centre"
         ];
       # Force-disable a process: also clobber its command + depends_on with
@@ -503,9 +506,11 @@ in
             "zookeeper".shutdown.signal = 9;
             "db-primary".shutdown.signal = lib.mkForce 9;
             "db-primary-replica".shutdown.signal = lib.mkForce 9;
+            "control-centre".shutdown.signal = 9;
+          })
+          (lib.mkIf (inBackend && dbManagerEnabled) {
             "db-manager-backend".shutdown.signal = 9;
             "db-manager-frontend".shutdown.signal = 9;
-            "control-centre".shutdown.signal = 9;
           })
           (lib.mkIf (cfg.profile == "backend" && cfg.useCaddy) (
             let excluded = [ "caddy-reverse-proxy" "nammayatri-init" "cabal-build" "cache-restore" "osrm-server" ];
@@ -1159,90 +1164,6 @@ in
             osrm-server = {
               imports = [ common ];
               command = self'.packages.osrm-server;
-            };
-
-            # ── Multi-Cloud DB Manager (SQL console) ──────────────────────────
-            # Built by nix/db-manager.nix from the pinned db-manager-src input
-            # (no runtime clone), run against the local Postgres (atlas_dev,
-            # schemas atlas_app + atlas_driver_offer_bpp) + the stack Redis.
-            # Two processes: backend → frontend. The dual_db_manager metadata
-            # schema + admin/admin login are seeded declaratively at atlas_dev
-            # init (dev/sql-seed/db-manager-seed.sql) — no runtime init process.
-            db-manager-backend = {
-              imports = [ common ];
-              namespace = lib.mkForce "test";
-              environment = {
-                PORT = toString ports.db-manager-backend;
-                NODE_ENV = "development";
-                REDIS_HOST = "localhost";
-                REDIS_PORT = toString ports.redis;
-                REDIS_CLUSTER_MODE = "false";
-                SYNC_TO_CLICKHOUSE = "false";
-                RUN_MIGRATIONS = "false";
-                SESSION_SECRET = "local-dev-db-manager";
-                FRONTEND_URL = "http://localhost:${toString ports.db-manager-frontend}";
-                BACKEND_URL = "http://localhost:${toString ports.db-manager-backend}";
-              };
-              command = pkgs.writeShellApplication {
-                name = "db-manager-backend";
-                runtimeInputs = [ pkgs.nodejs_22 pkgs.coreutils ];
-                text = ''
-                  DBJSON='{"primary":{"cloudName":"local","db_configs":[{"name":"bap","label":"Rider (atlas_app)","host":"localhost","port":${toString ports.db-primary},"user":"atlas_superuser","password":"","database":"atlas_dev","schemas":["atlas_app"],"defaultSchema":"atlas_app"},{"name":"bpp","label":"Driver (atlas_driver_offer_bpp)","host":"localhost","port":${toString ports.db-primary},"user":"atlas_superuser","password":"","database":"atlas_dev","schemas":["atlas_driver_offer_bpp"],"defaultSchema":"atlas_driver_offer_bpp"},{"name":"dashboard","label":"Dashboard (atlas_dashboard)","host":"localhost","port":${toString ports.db-primary},"user":"atlas_superuser","password":"","database":"atlas_dev","schemas":["atlas_dashboard"],"defaultSchema":"atlas_dashboard"}]},"secondary":[],"history":{"host":"localhost","port":${toString ports.db-primary},"user":"atlas_superuser","password":"","database":"atlas_dev"}}'
-                  DATABASE_CONFIGS=$(printf '%s' "$DBJSON" | base64 | tr -d '\n')
-                  export DATABASE_CONFIGS
-                  REDISJSON='{"services":[{"name":"cluster","label":"App Cluster","clusterMode":true,"primary":{"cloudName":"local","host":"localhost","port":${toString ports.redis-cluster-n1}},"secondary":[]},{"name":"standalone","label":"Standalone","clusterMode":false,"primary":{"cloudName":"local","host":"localhost","port":${toString ports.redis}},"secondary":[]}]}'
-                  REDIS_CONFIGS=$(printf '%s' "$REDISJSON" | base64 | tr -d '\n')
-                  export REDIS_CONFIGS
-                  exec node ${self'.packages.db-manager-backend}/dist/server.js
-                '';
-              };
-              depends_on = {
-                "db-primary".condition = "process_healthy";
-                "redis".condition = "process_healthy";
-              };
-              readiness_probe = {
-                http_get = { host = "127.0.0.1"; port = ports.db-manager-backend; path = "/health"; };
-                initial_delay_seconds = 3;
-                period_seconds = 3;
-                failure_threshold = 30;
-                timeout_seconds = 3;
-              };
-            };
-
-            db-manager-frontend = {
-              imports = [ common ];
-              namespace = lib.mkForce "test";
-              command = pkgs.writeShellApplication {
-                name = "db-manager-frontend";
-                runtimeInputs = [ pkgs.python3 pkgs.coreutils pkgs.gnused ];
-                text = ''
-                  # Serve the nix-built static bundle from a writable copy so we
-                  # can drop in a runtime config.js. Caddy fronts this at
-                  # /db-manager-frontend/*, so the browser's origin is the caddy
-                  # origin — point the API at that same origin + /db-manager-backend
-                  # (same-origin ⇒ no CORS, session cookies work; host/port agnostic
-                  # so it works identically for localhost and a dev-box).
-                  # Keep whatever prefix the page was opened under, so the API is
-                  # found at /, at the front desk's /<workspace>/ and at hopper's
-                  # gateway /api/<devbox>/8888/<workspace>/ alike.
-                  DIR="$(mkdir -p ../data/db-manager-frontend && cd ../data/db-manager-frontend && pwd)"
-                  cp -rf ${self'.packages.db-manager-frontend}/* "$DIR"/
-                  chmod -R u+w "$DIR"
-                  printf '%s\n' "window.__APP_CONFIG__ = { BACKEND_URL: window.location.origin + window.location.pathname.replace(/\/db-manager-frontend(\/.*)?$/, ''') + '/db-manager-backend' };" > "$DIR/config.js"
-                  cd "$DIR"
-                  exec python3 -m http.server ${toString ports.db-manager-frontend} --bind 0.0.0.0
-                '';
-              };
-              depends_on = {
-                "db-manager-backend".condition = "process_healthy";
-              };
-              readiness_probe = {
-                http_get = { host = "127.0.0.1"; port = ports.db-manager-frontend; path = "/"; };
-                initial_delay_seconds = 2;
-                period_seconds = 3;
-                failure_threshold = 20;
-                timeout_seconds = 3;
-              };
             };
 
             # ── Control centre (nammayatri/control-center, frontend only) ─────
@@ -1917,6 +1838,78 @@ in
               };
             };
           }
+          (lib.mkIf dbManagerEnabled {
+            # ── Multi-Cloud DB Manager (SQL console) — NAMMA_DB_MANAGER=1 only ──
+            # Built by nix/db-manager.nix from db-manager-src (override to upstream
+            # when enabling). Seeded via dev/sql-seed/db-manager-seed.sql at init.
+            db-manager-backend = {
+              imports = [ common ];
+              namespace = lib.mkForce "test";
+              environment = {
+                PORT = toString ports.db-manager-backend;
+                NODE_ENV = "development";
+                REDIS_HOST = "localhost";
+                REDIS_PORT = toString ports.redis;
+                REDIS_CLUSTER_MODE = "false";
+                SYNC_TO_CLICKHOUSE = "false";
+                RUN_MIGRATIONS = "false";
+                SESSION_SECRET = "local-dev-db-manager";
+                FRONTEND_URL = "http://localhost:${toString ports.db-manager-frontend}";
+                BACKEND_URL = "http://localhost:${toString ports.db-manager-backend}";
+              };
+              command = pkgs.writeShellApplication {
+                name = "db-manager-backend";
+                runtimeInputs = [ pkgs.nodejs_22 pkgs.coreutils ];
+                text = ''
+                  DBJSON='{"primary":{"cloudName":"local","db_configs":[{"name":"bap","label":"Rider (atlas_app)","host":"localhost","port":${toString ports.db-primary},"user":"atlas_superuser","password":"","database":"atlas_dev","schemas":["atlas_app"],"defaultSchema":"atlas_app"},{"name":"bpp","label":"Driver (atlas_driver_offer_bpp)","host":"localhost","port":${toString ports.db-primary},"user":"atlas_superuser","password":"","database":"atlas_dev","schemas":["atlas_driver_offer_bpp"],"defaultSchema":"atlas_driver_offer_bpp"},{"name":"dashboard","label":"Dashboard (atlas_dashboard)","host":"localhost","port":${toString ports.db-primary},"user":"atlas_superuser","password":"","database":"atlas_dev","schemas":["atlas_dashboard"],"defaultSchema":"atlas_dashboard"}]},"secondary":[],"history":{"host":"localhost","port":${toString ports.db-primary},"user":"atlas_superuser","password":"","database":"atlas_dev"}}'
+                  DATABASE_CONFIGS=$(printf '%s' "$DBJSON" | base64 | tr -d '\n')
+                  export DATABASE_CONFIGS
+                  REDISJSON='{"services":[{"name":"cluster","label":"App Cluster","clusterMode":true,"primary":{"cloudName":"local","host":"localhost","port":${toString ports.redis-cluster-n1}},"secondary":[]},{"name":"standalone","label":"Standalone","clusterMode":false,"primary":{"cloudName":"local","host":"localhost","port":${toString ports.redis}},"secondary":[]}]}'
+                  REDIS_CONFIGS=$(printf '%s' "$REDISJSON" | base64 | tr -d '\n')
+                  export REDIS_CONFIGS
+                  exec node ${self'.packages.db-manager-backend}/dist/server.js
+                '';
+              };
+              depends_on = {
+                "db-primary".condition = "process_healthy";
+                "redis".condition = "process_healthy";
+              };
+              readiness_probe = {
+                http_get = { host = "127.0.0.1"; port = ports.db-manager-backend; path = "/health"; };
+                initial_delay_seconds = 3;
+                period_seconds = 3;
+                failure_threshold = 30;
+                timeout_seconds = 3;
+              };
+            };
+
+            db-manager-frontend = {
+              imports = [ common ];
+              namespace = lib.mkForce "test";
+              command = pkgs.writeShellApplication {
+                name = "db-manager-frontend";
+                runtimeInputs = [ pkgs.python3 pkgs.coreutils pkgs.gnused ];
+                text = ''
+                  DIR="$(mkdir -p ../data/db-manager-frontend && cd ../data/db-manager-frontend && pwd)"
+                  cp -rf ${self'.packages.db-manager-frontend}/* "$DIR"/
+                  chmod -R u+w "$DIR"
+                  printf '%s\n' "window.__APP_CONFIG__ = { BACKEND_URL: window.location.origin + window.location.pathname.replace(/\/db-manager-frontend(\/.*)?$/, ''') + '/db-manager-backend' };" > "$DIR/config.js"
+                  cd "$DIR"
+                  exec python3 -m http.server ${toString ports.db-manager-frontend} --bind 0.0.0.0
+                '';
+              };
+              depends_on = {
+                "db-manager-backend".condition = "process_healthy";
+              };
+              readiness_probe = {
+                http_get = { host = "127.0.0.1"; port = ports.db-manager-frontend; path = "/"; };
+                initial_delay_seconds = 2;
+                period_seconds = 3;
+                failure_threshold = 20;
+                timeout_seconds = 3;
+              };
+            };
+          })
         ];
       };
 
