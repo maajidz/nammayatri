@@ -1,8 +1,11 @@
 module BecknV2.OnDemand.TagsSpec (spec) where
 
 import BecknV2.OnDemand.Tags
+import qualified BecknV2.OnDemand.Types as Spec
 import Kernel.Prelude
 import Test.Hspec
+
+default (Text)
 
 spec :: Spec
 spec = describe "BecknV2.OnDemand.Tags" $ do
@@ -173,15 +176,15 @@ spec = describe "BecknV2.OnDemand.Tags" $ do
       length groups `shouldBe` 1
       let grp = head groups
       -- Check descriptor code is DISABILITY_VIS
-      (grp.tagGroupDescriptor >>= (.descriptorCode)) `shouldBe` Just "DISABILITY_VIS"
+      (Spec.tagGroupDescriptor grp >>= Spec.descriptorCode) `shouldBe` Just "DISABILITY_VIS"
 
     it "creates tag group with DISABILITY_TYPE tag inside" $ do
       let groups = mkDisabilityTagGroups (Just "HEAR_IMPAIRMENT")
       length groups `shouldBe` 1
       let grp = head groups
-      (grp.tagGroupDescriptor >>= (.descriptorCode)) `shouldBe` Just "DISABILITY_HEA"
+      (Spec.tagGroupDescriptor grp >>= Spec.descriptorCode) `shouldBe` Just "DISABILITY_HEA"
       -- Check there's a tag with code DISABILITY_TYPE
-      let tags = fromMaybe [] grp.tagGroupList
+      let tags = fromMaybe [] (Spec.tagGroupList grp)
       length tags `shouldBe` 1
       let tag = head tags
       (tag.tagDescriptor >>= (.descriptorCode)) `shouldBe` Just "DISABILITY_TYPE"
@@ -195,16 +198,16 @@ spec = describe "BecknV2.OnDemand.Tags" $ do
     it "creates TagGroup with correct descriptor" $ do
       let tags = [getFullTag FEATURE_NAME (Just "AC")]
       let grp = getFullTagGroup FEATURE_LIST tags
-      (grp.tagGroupDescriptor >>= (.descriptorCode)) `shouldBe` Just "FEATURE_LIST"
+      (Spec.tagGroupDescriptor grp >>= Spec.descriptorCode) `shouldBe` Just "FEATURE_LIST"
 
     it "creates TagGroup with tags inside" $ do
       let tags = [getFullTag FEATURE_NAME (Just "AC"), getFullTag FEATURE_VALUE (Just "true")]
       let grp = getFullTagGroup FEATURE_LIST tags
-      (grp.tagGroupList >>= \xs -> Just (length xs)) `shouldBe` Just 2
+      (Spec.tagGroupList grp >>= \xs -> Just (length xs)) `shouldBe` Just 2
 
     it "creates TagGroup with Nothing list for empty tags" $ do
       let grp = getFullTagGroup FEATURE_LIST []
-      grp.tagGroupList `shouldBe` Nothing
+      Spec.tagGroupList grp `shouldBe` (Nothing :: Maybe [Spec.Tag])
 
   -- ================================================================
   -- Show instances for BecknTagGroup
@@ -310,7 +313,7 @@ spec = describe "BecknV2.OnDemand.Tags" $ do
       result `shouldSatisfy` isJust
       let groups = fromJust result
       length groups `shouldBe` 1
-      ((head groups).tagGroupDescriptor >>= (.descriptorCode)) `shouldBe` Just "BAP_TERMS"
+      (Spec.tagGroupDescriptor (head groups) >>= Spec.descriptorCode) `shouldBe` Just "BAP_TERMS"
 
     it "v2.1.0 BPP_TERMS tags group correctly" $ do
       let tagList =
@@ -322,7 +325,7 @@ spec = describe "BecknV2.OnDemand.Tags" $ do
       result `shouldSatisfy` isJust
       let groups = fromJust result
       length groups `shouldBe` 1
-      ((head groups).tagGroupDescriptor >>= (.descriptorCode)) `shouldBe` Just "BPP_TERMS"
+      (Spec.tagGroupDescriptor (head groups) >>= Spec.descriptorCode) `shouldBe` Just "BPP_TERMS"
 
     it "mixed v2.0.0 and v2.1.0 tags group separately" $ do
       let tagList =
