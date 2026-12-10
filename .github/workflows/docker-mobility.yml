@@ -1,5 +1,6 @@
 # XOXO Cabs — single mobility image CI
 # Baseline: nammayatri @ 4b742bf — Backend/nix/docker.nix + dockerImage flake output
+# Binaries: cabal via nix develop, then LOCAL_BINARIES_PATH fast path (upstream cabal-main-push)
 
 name: Docker mobility image
 
@@ -27,7 +28,60 @@ env:
   IMAGE_TAG: ${{ github.sha }}
 
 jobs:
+  build-staging:
+    name: cabal-staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Set up Magic Nix Cache
+        uses: DeterminateSystems/magic-nix-cache-action@main
+
+      - name: Build backends (cabal in nix develop)
+        env:
+          NIX_CONFIG: max-call-depth = 1000000
+        run: |
+          set -euo pipefail
+          nix develop .#backend --command bash -c "
+            set -euo pipefail
+            ulimit -s unlimited 2>/dev/null || true
+            cd Backend
+            cabal build all
+          "
+
+      - name: Collect binaries to staging
+        run: |
+          set -euo pipefail
+          STAGING="$GITHUB_WORKSPACE/staging"
+          rm -rf "$STAGING"
+          mkdir -p "$STAGING/bin" "$STAGING/opt/app"
+
+          find Backend/dist-newstyle/build -type f | awk -F/ '$NF == $(NF-1) && !seen[$NF]++ {print}' | xargs -r -I{} cp {} "$STAGING/bin/"
+
+          for f in "$STAGING/bin/"*; do
+            ln -sf "../../bin/$(basename "$f")" "$STAGING/opt/app/$(basename "$f")"
+          done
+
+          cp -rT Backend/dhall-configs "$STAGING/opt/app/dhall-configs"
+          cp -rT Backend/swagger "$STAGING/opt/app/swagger"
+
+          ls -la "$STAGING/bin" | head -20
+          echo "staging_path=$STAGING" >> "$GITHUB_ENV"
+
+      - name: Upload staging directory
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobility-binaries-staging
+          path: staging/
+          retention-days: 3
+
   build-and-push:
+    needs: build-staging
     runs-on: ubuntu-latest
     outputs:
       image_ref: ${{ env.GHCR_IMAGE }}:${{ env.IMAGE_TAG }}
@@ -41,20 +95,27 @@ jobs:
       - name: Set up Magic Nix Cache
         uses: DeterminateSystems/magic-nix-cache-action@main
 
-      - name: Build dockerImage (Linux x86_64)
+      - name: Download staging directory
+        uses: actions/download-artifact@v4
+        with:
+          name: mobility-binaries-staging
+          path: staging
+
+      - name: Build dockerImage (LOCAL_BINARIES_PATH)
         env:
-          # nix.conf syntax (spaces around =); do not set at job level — breaks magic-nix-cache import
           NIX_CONFIG: max-call-depth = 1000000
+          LOCAL_BINARIES_PATH: ${{ github.workspace }}/staging
         run: |
           set -euo pipefail
-          # flake output alias: .#dockerImage == .#packages.x86_64-linux.dockerImage
-          nix build .#packages.x86_64-linux.dockerImage --print-build-logs -o ./docker-result
+          nix build .#packages.x86_64-linux.dockerImage --impure -o ./docker-result
           echo "image_path=$(readlink -f ./docker-result)" >> "$GITHUB_ENV"
 
       - name: Resolve Nix image coordinates
+        env:
+          LOCAL_BINARIES_PATH: ${{ github.workspace }}/staging
         run: |
-          nix eval --raw .#packages.x86_64-linux.dockerImage.imageName
-          nix eval --raw .#packages.x86_64-linux.dockerImage.imageTag
+          nix eval --impure --raw .#packages.x86_64-linux.dockerImage.imageName
+          nix eval --impure --raw .#packages.x86_64-linux.dockerImage.imageTag
 
       - name: Export OCI tarball
         run: |
