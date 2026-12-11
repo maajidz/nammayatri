@@ -241,14 +241,36 @@ in
         shellHook = backendShellHook;
       };
 
-      # Slim shell for docker-mobility CI cabal staging only. The full
-      # devShells.backend pulls run-mobility-stack-* (Rust LTS, notification
-      # service, postgres, kafka, …) into the nix develop closure; on cold
-      # GHA runners that can exceed the job timeout before cabal runs.
+      # Slim shell for docker-mobility CI cabal staging only.
+      # Do NOT inputsFrom haskellProjects.default.outputs.devShell: that shellFor
+      # closure builds every local package plus HLS/ghcid and can exceed GHA's
+      # 360m job limit before cabal runs (mobility CI run #7).
       devShells.mobility-cabal-ci = pkgs.mkShell {
         name = "ny-mobility-cabal-ci";
-        meta.description = "Haskell-only environment for docker image cabal builds in CI";
-        inputsFrom = [ config.haskellProjects.default.outputs.devShell ];
+        meta.description = "Minimal GHC+cabal for docker image cabal builds in CI";
+        packages =
+          let hp = config.haskellProjects.default.outputs.finalPackages;
+          in [
+            hp.ghc
+            hp.cabal-install
+          ]
+          ++ (with pkgs; [
+            pkg-config
+            zlib
+            libffi
+            gmp
+            openssl
+            postgresql
+            libsodium
+            rdkafka
+            libpq
+            ncurses
+            numactl
+            pcre
+            gdal
+            stdenv.cc
+            binutils
+          ]);
         shellHook = backendShellHook;
       };
     };
