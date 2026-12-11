@@ -59,6 +59,10 @@ jobs:
           nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c '
             set -euo pipefail
             cd Backend
+            export CABAL_DIR="$PWD/.ci-cabal-dir"
+            mkdir -p "$CABAL_DIR"
+            export CABAL_CONFIG="$CABAL_DIR/config"
+            cabal update
             cabal build --disable-tests --only-dependencies \
               rider-app:exe:rider-app-exe \
               dynamic-offer-driver-app:exe:dynamic-offer-driver-app-exe \
@@ -112,6 +116,10 @@ jobs:
           nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c '
             set -euo pipefail
             cd Backend
+            export CABAL_DIR="$PWD/.ci-cabal-dir"
+            mkdir -p "$CABAL_DIR"
+            export CABAL_CONFIG="$CABAL_DIR/config"
+            cabal update
             cabal build --disable-tests \
               driver-offer-allocator:exe:driver-offer-allocator-exe \
               rider-app-scheduler:exe:rider-app-scheduler-exe \
@@ -158,6 +166,10 @@ jobs:
           nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c '
             set -euo pipefail
             cd Backend
+            export CABAL_DIR="$PWD/.ci-cabal-dir"
+            mkdir -p "$CABAL_DIR"
+            export CABAL_CONFIG="$CABAL_DIR/config"
+            cabal update
             cabal build --disable-tests rider-app:exe:rider-app-exe
           '
 
@@ -200,6 +212,10 @@ jobs:
           nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c '
             set -euo pipefail
             cd Backend
+            export CABAL_DIR="$PWD/.ci-cabal-dir"
+            mkdir -p "$CABAL_DIR"
+            export CABAL_CONFIG="$CABAL_DIR/config"
+            cabal update
             cabal build --disable-tests dynamic-offer-driver-app:exe:dynamic-offer-driver-app-exe
           '
 

@@ -252,7 +252,8 @@ in
           let hp = config.haskellProjects.default.outputs.finalPackages;
           in [
             hp.ghc
-            hp.cabal-install
+            # pre-built nixpkgs cabal-install; hp.cabal-install builds from source on cold CI
+            pkgs.cabal-install
           ]
           ++ (with pkgs; [
             pkg-config
