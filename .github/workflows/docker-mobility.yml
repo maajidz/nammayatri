@@ -56,8 +56,10 @@ jobs:
           NIX_CONFIG: max-call-depth = 1000000
         run: |
           set -euo pipefail
-          nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c '
+          nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c "
             set -euo pipefail
+            source Backend/nix/mobility-ci-cabal-env.sh
+            mobility_ci_cabal_env
             cd Backend
             export CABAL_DIR="$PWD/.ci-cabal-dir"
             mkdir -p "$CABAL_DIR"
@@ -75,7 +77,7 @@ jobs:
             cabal build --disable-tests \
               rider-app-drainer:exe:rider-app-drainer-exe \
               dynamic-offer-driver-drainer:exe:dynamic-offer-driver-drainer-exe
-          '
+          "
 
       - name: Save cabal dist-newstyle cache
         if: always()
@@ -113,8 +115,10 @@ jobs:
           NIX_CONFIG: max-call-depth = 1000000
         run: |
           set -euo pipefail
-          nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c '
+          nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c "
             set -euo pipefail
+            source Backend/nix/mobility-ci-cabal-env.sh
+            mobility_ci_cabal_env
             cd Backend
             export CABAL_DIR="$PWD/.ci-cabal-dir"
             mkdir -p "$CABAL_DIR"
@@ -125,7 +129,7 @@ jobs:
               rider-app-scheduler:exe:rider-app-scheduler-exe \
               producer:exe:producer-exe \
               kafka-consumers:exe:kafka-consumers-exe
-          '
+          "
 
       - name: Save cabal dist-newstyle cache
         if: always()
@@ -163,15 +167,17 @@ jobs:
           NIX_CONFIG: max-call-depth = 1000000
         run: |
           set -euo pipefail
-          nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c '
+          nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c "
             set -euo pipefail
+            source Backend/nix/mobility-ci-cabal-env.sh
+            mobility_ci_cabal_env
             cd Backend
             export CABAL_DIR="$PWD/.ci-cabal-dir"
             mkdir -p "$CABAL_DIR"
             export CABAL_CONFIG="$CABAL_DIR/config"
             cabal update
             cabal build --disable-tests rider-app:exe:rider-app-exe
-          '
+          "
 
       - name: Save cabal dist-newstyle cache
         if: always()
@@ -209,15 +215,17 @@ jobs:
           NIX_CONFIG: max-call-depth = 1000000
         run: |
           set -euo pipefail
-          nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c '
+          nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c "
             set -euo pipefail
+            source Backend/nix/mobility-ci-cabal-env.sh
+            mobility_ci_cabal_env
             cd Backend
             export CABAL_DIR="$PWD/.ci-cabal-dir"
             mkdir -p "$CABAL_DIR"
             export CABAL_CONFIG="$CABAL_DIR/config"
             cabal update
             cabal build --disable-tests dynamic-offer-driver-app:exe:dynamic-offer-driver-app-exe
-          '
+          "
 
       - name: Save cabal dist-newstyle cache
         if: always()
