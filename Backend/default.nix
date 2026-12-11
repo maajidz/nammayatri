@@ -57,6 +57,21 @@ in
         };
       };
       localBuild = builtins.getEnv "NIX_LOCAL_BUILD" != "";
+      backendShellHook = ''
+        # Default stack limit (8 MB) is too small for linking rider-app-exe
+        # and dynamic-offer-driver-app-exe — ld recurses the symbol table and
+        # segfaults. Bump soft stack to the hard max so the exe link succeeds
+        # reliably. On macOS the hard max is ~65520 KB; on Linux it is
+        # "unlimited", in which case we set soft to unlimited too.
+        _ny_hard_stack=$(ulimit -Hs 2>/dev/null)
+        if [ "$_ny_hard_stack" = "unlimited" ]; then
+          ulimit -s unlimited 2>/dev/null || true
+        elif [ -n "$_ny_hard_stack" ]; then
+          ulimit -s "$_ny_hard_stack" 2>/dev/null || true
+          ulimit -n "$_ny_hard_stack" 2>/dev/null || true
+        fi
+        unset _ny_hard_stack
+      '';
     in
     {
       pre-commit.settings.imports = [
@@ -223,21 +238,18 @@ in
           config.haskellProjects.default.outputs.devShell
           config.flake-root.devShell
         ];
-        shellHook = ''
-          # Default stack limit (8 MB) is too small for linking rider-app-exe
-          # and dynamic-offer-driver-app-exe — ld recurses the symbol table and
-          # segfaults. Bump soft stack to the hard max so the exe link succeeds
-          # reliably. On macOS the hard max is ~65520 KB; on Linux it is
-          # "unlimited", in which case we set soft to unlimited too.
-          _ny_hard_stack=$(ulimit -Hs 2>/dev/null)
-          if [ "$_ny_hard_stack" = "unlimited" ]; then
-            ulimit -s unlimited 2>/dev/null || true
-          elif [ -n "$_ny_hard_stack" ]; then
-            ulimit -s "$_ny_hard_stack" 2>/dev/null || true
-            ulimit -n "$_ny_hard_stack" 2>/dev/null || true
-          fi
-          unset _ny_hard_stack
-        '';
+        shellHook = backendShellHook;
+      };
+
+      # Slim shell for docker-mobility CI cabal staging only. The full
+      # devShells.backend pulls run-mobility-stack-* (Rust LTS, notification
+      # service, postgres, kafka, …) into the nix develop closure; on cold
+      # GHA runners that can exceed the job timeout before cabal runs.
+      devShells.mobility-cabal-ci = pkgs.mkShell {
+        name = "ny-mobility-cabal-ci";
+        meta.description = "Haskell-only environment for docker image cabal builds in CI";
+        inputsFrom = [ config.haskellProjects.default.outputs.devShell ];
+        shellHook = backendShellHook;
       };
     };
 }

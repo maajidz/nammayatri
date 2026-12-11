@@ -42,16 +42,33 @@ jobs:
       - name: Set up Magic Nix Cache
         uses: DeterminateSystems/magic-nix-cache-action@main
 
+      - name: Restore cabal dist-newstyle cache
+        uses: actions/cache@v4
+        with:
+          path: Backend/dist-newstyle
+          key: mobility-cabal-${{ runner.os }}-${{ hashFiles('flake.lock', 'Backend/cabal.project') }}
+          restore-keys: |
+            mobility-cabal-${{ runner.os }}-
+
       - name: Build backends (cabal in nix develop)
         env:
           NIX_CONFIG: max-call-depth = 1000000
         run: |
           set -euo pipefail
-          nix develop .#backend --command bash -c "
+          nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c "
             set -euo pipefail
-            ulimit -s unlimited 2>/dev/null || true
             cd Backend
-            cabal build all
+            # Production mobility exes (same set as services.nammayatri cabalExecutables).
+            # Avoids dev-only packages and test stanzas from a full 'cabal build all'.
+            cabal build --disable-tests \
+              rider-app:exe:rider-app-exe \
+              dynamic-offer-driver-app:exe:dynamic-offer-driver-app-exe \
+              rider-app-drainer:exe:rider-app-drainer-exe \
+              dynamic-offer-driver-drainer:exe:dynamic-offer-driver-drainer-exe \
+              driver-offer-allocator:exe:driver-offer-allocator-exe \
+              rider-app-scheduler:exe:rider-app-scheduler-exe \
+              producer:exe:producer-exe \
+              kafka-consumers:exe:kafka-consumers-exe
           "
 
       - name: Collect binaries to staging
@@ -107,7 +124,7 @@ jobs:
           LOCAL_BINARIES_PATH: ${{ github.workspace }}/staging
         run: |
           set -euo pipefail
-          nix build .#packages.x86_64-linux.dockerImage --impure -o ./docker-result
+          nix build .#packages.x86_64-linux.dockerImage --impure --accept-flake-config -o ./docker-result
           echo "image_path=$(readlink -f ./docker-result)" >> "$GITHUB_ENV"
 
       - name: Resolve Nix image coordinates
