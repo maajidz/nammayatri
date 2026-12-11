@@ -241,36 +241,30 @@ in
         shellHook = backendShellHook;
       };
 
-      # Slim shell for docker-mobility CI cabal staging only.
-      # Do NOT inputsFrom haskellProjects.default.outputs.devShell: that shellFor
-      # closure builds every local package plus HLS/ghcid and can exceed GHA's
-      # 360m job limit before cabal runs (mobility CI run #7).
+      # Docker-mobility CI cabal staging: reuse haskell-flake devShell so GHC/CABAL_CONFIG
+      # see the Nix package DB (bare hp.ghc alone made cabal resolve alchemist/yaml on
+      # Hackage — run #8). Extra native libs for linking rider-app/driver-app exes.
       devShells.mobility-cabal-ci = pkgs.mkShell {
         name = "ny-mobility-cabal-ci";
-        meta.description = "Minimal GHC+cabal for docker image cabal builds in CI";
-        packages =
-          let hp = config.haskellProjects.default.outputs.finalPackages;
-          in [
-            hp.ghc
-            hp.cabal-install
-          ]
-          ++ (with pkgs; [
-            pkg-config
-            zlib
-            libffi
-            gmp
-            openssl
-            postgresql
-            libsodium
-            rdkafka
-            libpq
-            ncurses
-            numactl
-            pcre
-            gdal
-            stdenv.cc
-            binutils
-          ]);
+        meta.description = "Haskell devShell + link libs for docker image cabal CI";
+        inputsFrom = [ config.haskellProjects.default.outputs.devShell ];
+        packages = with pkgs; [
+          pkg-config
+          zlib
+          libffi
+          gmp
+          openssl
+          postgresql
+          libsodium
+          rdkafka
+          libpq
+          ncurses
+          numactl
+          pcre
+          gdal
+          stdenv.cc
+          binutils
+        ];
         shellHook = backendShellHook;
       };
     };
