@@ -47,7 +47,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: Backend/dist-newstyle
-          key: mobility-cabal-${{ runner.os }}-${{ hashFiles('flake.lock', 'Backend/cabal.project') }}
+          key: mobility-cabal-${{ runner.os }}-${{ hashFiles('flake.lock', 'Backend/cabal.project.mobility-docker') }}
           restore-keys: |
             mobility-cabal-${{ runner.os }}-
 
@@ -56,12 +56,12 @@ jobs:
           NIX_CONFIG: max-call-depth = 1000000
         run: |
           set -euo pipefail
-          nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c "
+          nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c '
             set -euo pipefail
             source Backend/nix/mobility-ci-cabal-env.sh
             mobility_ci_cabal_env
             cd Backend
-            cabal build --disable-tests --only-dependencies \
+            cabal build --project-file=cabal.project.mobility-docker --disable-tests --only-dependencies \
               rider-app:exe:rider-app-exe \
               dynamic-offer-driver-app:exe:dynamic-offer-driver-app-exe \
               rider-app-drainer:exe:rider-app-drainer-exe \
@@ -70,10 +70,10 @@ jobs:
               rider-app-scheduler:exe:rider-app-scheduler-exe \
               producer:exe:producer-exe \
               kafka-consumers:exe:kafka-consumers-exe
-            cabal build --disable-tests \
+            cabal build --project-file=cabal.project.mobility-docker --disable-tests \
               rider-app-drainer:exe:rider-app-drainer-exe \
               dynamic-offer-driver-drainer:exe:dynamic-offer-driver-drainer-exe
-          "
+          '
 
       - name: Save cabal dist-newstyle cache
         if: always()
@@ -102,7 +102,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: Backend/dist-newstyle
-          key: mobility-cabal-${{ runner.os }}-${{ hashFiles('flake.lock', 'Backend/cabal.project') }}
+          key: mobility-cabal-${{ runner.os }}-${{ hashFiles('flake.lock', 'Backend/cabal.project.mobility-docker') }}
           restore-keys: |
             mobility-cabal-${{ runner.os }}-
 
@@ -111,17 +111,17 @@ jobs:
           NIX_CONFIG: max-call-depth = 1000000
         run: |
           set -euo pipefail
-          nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c "
+          nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c '
             set -euo pipefail
             source Backend/nix/mobility-ci-cabal-env.sh
             mobility_ci_cabal_env
             cd Backend
-            cabal build --disable-tests \
+            cabal build --project-file=cabal.project.mobility-docker --disable-tests \
               driver-offer-allocator:exe:driver-offer-allocator-exe \
               rider-app-scheduler:exe:rider-app-scheduler-exe \
               producer:exe:producer-exe \
               kafka-consumers:exe:kafka-consumers-exe
-          "
+          '
 
       - name: Save cabal dist-newstyle cache
         if: always()
@@ -150,7 +150,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: Backend/dist-newstyle
-          key: mobility-cabal-${{ runner.os }}-${{ hashFiles('flake.lock', 'Backend/cabal.project') }}
+          key: mobility-cabal-${{ runner.os }}-${{ hashFiles('flake.lock', 'Backend/cabal.project.mobility-docker') }}
           restore-keys: |
             mobility-cabal-${{ runner.os }}-
 
@@ -159,13 +159,13 @@ jobs:
           NIX_CONFIG: max-call-depth = 1000000
         run: |
           set -euo pipefail
-          nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c "
+          nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c '
             set -euo pipefail
             source Backend/nix/mobility-ci-cabal-env.sh
             mobility_ci_cabal_env
             cd Backend
-            cabal build --disable-tests rider-app:exe:rider-app-exe
-          "
+            cabal build --project-file=cabal.project.mobility-docker --disable-tests rider-app:exe:rider-app-exe
+          '
 
       - name: Save cabal dist-newstyle cache
         if: always()
@@ -194,7 +194,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: Backend/dist-newstyle
-          key: mobility-cabal-${{ runner.os }}-${{ hashFiles('flake.lock', 'Backend/cabal.project') }}
+          key: mobility-cabal-${{ runner.os }}-${{ hashFiles('flake.lock', 'Backend/cabal.project.mobility-docker') }}
           restore-keys: |
             mobility-cabal-${{ runner.os }}-
 
@@ -203,13 +203,13 @@ jobs:
           NIX_CONFIG: max-call-depth = 1000000
         run: |
           set -euo pipefail
-          nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c "
+          nix develop .#mobility-cabal-ci --accept-flake-config --command bash -c '
             set -euo pipefail
             source Backend/nix/mobility-ci-cabal-env.sh
             mobility_ci_cabal_env
             cd Backend
-            cabal build --disable-tests dynamic-offer-driver-app:exe:dynamic-offer-driver-app-exe
-          "
+            cabal build --project-file=cabal.project.mobility-docker --disable-tests dynamic-offer-driver-app:exe:dynamic-offer-driver-app-exe
+          '
 
       - name: Save cabal dist-newstyle cache
         if: always()
