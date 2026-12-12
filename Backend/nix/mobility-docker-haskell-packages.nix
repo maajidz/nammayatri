@@ -29,6 +29,7 @@ in
   config-pilot = pkg "/lib/config-pilot";
   finance-kernel = pkg "/lib/finance-kernel";
   producer = pkg "/lib/producer";
+  whatsapp-bot = pkg "/lib/whatsapp-bot";
   utils = pkg "/lib/utils";
   external = pkg "/lib/external";
   webhook = pkg "/lib/webhook";
