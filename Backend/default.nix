@@ -163,7 +163,7 @@ in
       };
 
       # Narrow haskell-flake project for docker-mobility CI (cabal.project.mobility-docker).
-      # shellFor scope excludes alchemist/whatsapp-bot/etc.; devShell tools drop HLS (run #7/#14).
+      # shellFor scope excludes alchemist/sdk-event-pipeline/etc.; devShell tools drop HLS (run #7/#14).
       haskellProjects.mobility-docker = {
         projectRoot = ./.;
         imports = [
