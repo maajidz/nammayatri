@@ -49,4 +49,14 @@ in
     hl.dontCheck (base.overrideAttrs (old: {
       postPatch = (old.postPatch or "") + swapX509Cabal;
     }));
+  # GHC 9.10: Data.Text.show clashes with Prelude.show (run #89 / sequelize IFD).
+  sequelize =
+    let
+      fixAmbiguousShow = ''
+        substituteInPlace src/Sequelize/SQLObject.hs \
+          --replace 'T.pack $ show v' 'T.pack $ Prelude.show v'
+      '';
+    in super.sequelize.overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + fixAmbiguousShow;
+    });
 }
