@@ -1,5 +1,5 @@
 --- a/plugin/Compat.hs	2001-09-09 01:46:40.000000000 +0000
-+++ b/plugin/Compat.hs	2026-12-12 11:11:26.550092898 +0000
++++ b/plugin/Compat.hs	2026-12-12 11:21:05.042212831 +0000
 @@ -40,8 +40,12 @@
  #if __GLASGOW_HASKELL__ < 810
  import HsSyn as Compat
@@ -91,7 +91,7 @@
  hsLTyVarBndrToType x = noL $ HsTyVar noE NotPromoted $ noL $ hsLTyVarName x
 +#elif __GLASGOW_HASKELL__ >= 910
 +hsLTyVarBndrToType :: LHsTyVarBndr flag (GhcPass p) -> LHsType (GhcPass p)
-+hsLTyVarBndrToType x = noL $ HsTyVar noE NotPromoted (hsLTyVarName x)
++hsLTyVarBndrToType x = noL $ HsTyVar noE NotPromoted (noLocA (hsLTyVarName x))
 +
  #elif __GLASGOW_HASKELL__ >= 900
  hsLTyVarBndrToType :: LHsTyVarBndr flag (GhcPass p) -> LHsType (GhcPass p)
