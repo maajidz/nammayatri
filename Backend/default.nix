@@ -157,6 +157,92 @@ in
         };
       };
 
+      # Narrow haskell-flake project for docker-mobility CI (cabal.project.mobility-docker).
+      # shellFor scope excludes alchemist/whatsapp-bot/etc.; devShell tools drop HLS (run #7/#14).
+      haskellProjects.mobility-docker = {
+        projectRoot = ./.;
+        imports = [
+          inputs.beckn-gateway.haskellFlakeProjectModules.output
+        ];
+        defaults.settings.defined = {
+          extraConfigureFlags =
+            (lib.optional (system == "aarch64-linux") "--ghc-options=-O1")
+            ++ (lib.optionals localBuild [
+              "--ghc-options=-O0"
+              "--ghc-options=-funfolding-use-threshold20"
+              "--ghc-options=-fno-cse"
+              "--ghc-options=-fmax-simplifier-iterations1"
+              "--ghc-options=-fno-specialise-aggressively"
+            ]);
+        };
+        packages =
+          (import ./nix/mobility-docker-haskell-packages.nix { inherit lib; root = ./.; })
+          // {
+            streamly.source = "0.10.1";
+            unicode-data.source = "0.3.1";
+            zip-archive.source = inputs.zip-archive-hs;
+            namma-dsl.source = inputs.namma-dsl + /lib/namma-dsl;
+            json-logic-hs.source = inputs.json-logic-hs;
+            google-cloud-pubsub.source = inputs.google-cloud-haskell + /lib/google-cloud-pubsub;
+            google-cloud-common.source = inputs.google-cloud-haskell + /lib/google-cloud-common;
+          };
+        settings = {
+          namma-dsl.libraryProfiling = false;
+          location-updates.check = false;
+          singletons-th.jailbreak = true;
+          singletons-base = {
+            jailbreak = true;
+            check = false;
+          };
+          streamly.jailbreak = true;
+          base32.jailbreak = true;
+          cryptostore.check = false;
+          cryptostore.jailbreak = true;
+          tls.check = false;
+          store.check = false;
+          conduit-extra.check = false;
+          zip-archive.check = false;
+          google-cloud-pubsub.check = false;
+          google-cloud-common.check = false;
+          unicode-data.jailbreak = true;
+          rust-docs.broken = false;
+          unicode-data.check = false;
+          webauthn = {
+            broken = false;
+            jailbreak = true;
+            check = false;
+          };
+        };
+        devShell = {
+          hoogle = false;
+          tools = hp: {
+            haskell-language-server = null;
+            ghcid = null;
+            hlint = null;
+            cabal-install = null;
+          };
+          mkShellArgs.packages = with pkgs; [
+            cabal-install
+            pkg-config
+            zlib
+            libffi
+            gmp
+            openssl
+            postgresql
+            libsodium
+            rdkafka
+            libpq
+            ncurses
+            numactl
+            pcre
+            gdal
+            stdenv.cc
+            binutils
+          ];
+          mkShellArgs.shellHook = backendShellHook;
+        };
+      };
+
       packages =
         let
           # Manually wire haskell packages, excluding ciExcludedPackages.
@@ -241,31 +327,7 @@ in
         shellHook = backendShellHook;
       };
 
-      # Docker-mobility CI cabal staging: reuse haskell-flake devShell so GHC/CABAL_CONFIG
-      # see the Nix package DB (bare hp.ghc alone made cabal resolve alchemist/yaml on
-      # Hackage — run #8). Extra native libs for linking rider-app/driver-app exes.
-      devShells.mobility-cabal-ci = pkgs.mkShell {
-        name = "ny-mobility-cabal-ci";
-        meta.description = "Haskell devShell + link libs for docker image cabal CI";
-        inputsFrom = [ config.haskellProjects.default.outputs.devShell ];
-        packages = with pkgs; [
-          pkg-config
-          zlib
-          libffi
-          gmp
-          openssl
-          postgresql
-          libsodium
-          rdkafka
-          libpq
-          ncurses
-          numactl
-          pcre
-          gdal
-          stdenv.cc
-          binutils
-        ];
-        shellHook = backendShellHook;
-      };
+      # Docker-mobility CI: slim shellFor (mobility-docker packages only), not default devShell.
+      devShells.mobility-cabal-ci = config.haskellProjects.mobility-docker.outputs.devShell;
     };
 }
