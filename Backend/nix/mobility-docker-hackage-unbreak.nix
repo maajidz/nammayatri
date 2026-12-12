@@ -26,6 +26,7 @@ in
           -e '67s/#if __GLASGOW_HASKELL__ >= 902/#if __GLASGOW_HASKELL__ >= 902 \&\& __GLASGOW_HASKELL__ < 910/' \
           -e '78s/#if __GLASGOW_HASKELL__ < 902/#if __GLASGOW_HASKELL__ < 902 || __GLASGOW_HASKELL__ >= 910/' \
           -e '146s/#if __GLASGOW_HASKELL__ >= 902/#if __GLASGOW_HASKELL__ >= 902 \&\& __GLASGOW_HASKELL__ < 910/' \
+          -e '14s/^import GHC$/import GHC hiding (reLoc)/' \
           -e '43s/import GHC.Hs as Compat/import GHC.Hs as Compat hiding (reLoc)/' \
           plugin/Compat.hs
       '';
