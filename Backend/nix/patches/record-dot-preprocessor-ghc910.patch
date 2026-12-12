@@ -217,7 +217,33 @@
      ConDeclGADT {con_g_args = RecConGADT (L _ args) _, con_res_ty, con_names} ->
  #elif __GLASGOW_HASKELL__ >= 901
      ConDeclGADT {con_g_args = RecConGADT (L _ args), con_res_ty, con_names} ->
-@@ -312,7 +326,12 @@
+@@ -258,7 +272,11 @@
+     , (rhsApp, rhs) <- getAppLHS rhs
+     , (rhsRec, rhs) <- getRec rhs
+     , Just sel <- getSelector rhs
++#if __GLASGOW_HASKELL__ >= 910
++    = onExp $ setL o $ lhsOp $ rhsApp $ lhsApp $ rhsRec $ mkParen $ mkVar var_getField `mkAppType` sel `mkApp` lhs
++#else
+     = onExp $ reLocA $ setL o $ reLoc $ lhsOp $ rhsApp $ lhsApp $ rhsRec $ mkParen $ mkVar var_getField `mkAppType` sel `mkApp` lhs
++#endif
+ 
+ -- Turn (.foo.bar) into getField calls
+ onExp (reLoc -> L o (SectionR _ mid@(isDot -> True) rhs))
+@@ -268,8 +286,13 @@
+     , Just sels <- getSelectors rhs
+     -- Don't bracket here. The argument came in as a section so it's
+     -- already enclosed in brackets.
++#if __GLASGOW_HASKELL__ >= 910
++    = setL o $ foldl1 (\x y -> noL $ OpApp noAnn x (mkVar var_dot) y)
++                      $ map (\sel -> mkVar var_getField `mkAppType` sel) $ reverse sels
++#else
+     = reLocA $ setL o $ foldl1 (\x y -> noL $ OpApp noE (reLocA x) (mkVar var_dot) (reLocA y))
+                       $ map ( \ sel -> reLoc $ mkVar var_getField `mkAppType` sel) $ reverse sels
++#endif
+ 
+ -- Turn a{b=c, ...} into setField calls
+ #if __GLASGOW_HASKELL__ >= 908
+@@ -312,7 +335,12 @@
  onExp x = descend onExp x
  
  mkSelector :: Located GHC.RdrName -> LHsType GhcPs
@@ -230,7 +256,7 @@
  
  getSelector :: LHsExpr GhcPs -> Maybe (LHsType GhcPs)
  getSelector (L _ (HsVar _ (reLoc -> L o sym)))
-@@ -347,7 +366,12 @@
+@@ -347,7 +375,12 @@
  -- | Lens on: [r]{f1=x1}{f2=x2}
  getRec :: LHsExpr GhcPs -> (LHsExpr GhcPs -> LHsExpr GhcPs, LHsExpr GhcPs)
  -- important to copy the location back over, since we check the whitespace hasn't changed
@@ -243,9 +269,25 @@
  getRec x = (id, x)
  
  -- | Is it equal to: .
-@@ -364,12 +388,18 @@
+@@ -356,20 +389,34 @@
+ isDot _ = False
+ 
+ mkVar :: GHC.RdrName -> LHsExpr GhcPs
++#if __GLASGOW_HASKELL__ >= 910
++mkVar = noL . HsVar noAnn . noL
++#else
+ mkVar = noL . HsVar noE . noL
++#endif
+ 
+ mkParen :: LHsExpr GhcPs -> LHsExpr GhcPs
+ mkParen = mkHsPar
+ 
  mkApp :: LHsExpr GhcPs -> LHsExpr GhcPs -> LHsExpr GhcPs
++#if __GLASGOW_HASKELL__ >= 910
++mkApp x y = noL $ HsApp noAnn x y
++#else
  mkApp x y = noL $ HsApp noE x y
++#endif
  
 -#if __GLASGOW_HASKELL__ >= 902
 +#if __GLASGOW_HASKELL__ >= 902 && __GLASGOW_HASKELL__ < 910
@@ -263,7 +305,7 @@
  #else
  adjacent :: Located a -> Located b -> Bool
  adjacentBy :: Int -> Located a -> Located b -> Bool
-@@ -409,7 +439,10 @@
+@@ -409,7 +456,10 @@
          eqQual :: HsType GhcPs
          eqQual =
            HsOpTy
