@@ -119,8 +119,13 @@ in
       # shellFor scope excludes alchemist/sdk-event-pipeline/etc.; devShell tools drop HLS (run #7/#14).
       haskellProjects.mobility-docker = {
         projectRoot = ./.;
+        # Reuse flake pkgs.haskellPackages so crypton/cryptostore match cabal-main-push (run #36).
+        basePackages = pkgs.haskellPackages;
         imports = [
           inputs.beckn-gateway.haskellFlakeProjectModules.output
+        ];
+        otherOverlays = [
+          (import ./nix/mobility-docker-hackage-unbreak.nix { inherit pkgs; })
         ];
         # cabal.project lists the full monorepo; cabal CI uses cabal.project.mobility-docker.
         # REVIEW: never mkForce mobility locals into defaults.packages — dual registration
@@ -129,9 +134,6 @@ in
         defaults.settings.defined = {
           inherit (haskellProjectCommon) extraConfigureFlags;
         };
-        otherOverlays = [
-          (import ./nix/mobility-docker-hackage-unbreak.nix { inherit pkgs; })
-        ];
         packages = mobilityDockerLocalPackages // haskellProjectCommon.packagePins;
         settings = haskellProjectCommon.settings // {
           wire-streams = {
@@ -142,6 +144,10 @@ in
           record-dot-preprocessor = {
             broken = false;
             jailbreak = true;
+            check = false;
+          };
+          unix-memory = {
+            broken = false;
             check = false;
           };
         };
