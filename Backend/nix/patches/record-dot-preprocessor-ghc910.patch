@@ -1,5 +1,5 @@
 --- a/plugin/Compat.hs	2001-09-09 01:46:40.000000000 +0000
-+++ b/plugin/Compat.hs	2026-12-12 11:34:19.161815580 +0000
++++ b/plugin/Compat.hs	2026-12-12 11:46:14.369362825 +0000
 @@ -41,6 +41,9 @@
  import HsSyn as Compat
  #else
@@ -27,18 +27,17 @@
  #endif
  
  instance WithoutLoc a (Located a) where
-@@ -81,6 +90,10 @@
+@@ -81,6 +90,9 @@
  
  reLoc :: Located e -> Located e
  reLoc = id
 +#elif __GLASGOW_HASKELL__ >= 910
 +-- GHC 9.10 removed reLocA; reLoc re-annotates to the target annotation type.
-+reLocA :: (HasLoc (GenLocated a e), HasAnnotation b) => GenLocated a e -> GenLocated b e
 +reLocA = reLoc
  #endif
  
  ---------------------------------------------------------------------
-@@ -93,12 +106,21 @@
+@@ -93,12 +105,21 @@
    -- intended to abstract over this.
    noE :: a
  
@@ -61,7 +60,7 @@
  #endif
  
  #if __GLASGOW_HASKELL__ >= 810
-@@ -114,9 +136,12 @@
+@@ -114,9 +135,12 @@
    noE = XImportDeclPass noE NoSourceText True {- implicit -}
  
  instance WithoutExt GHC.Types.Basic.Origin where
@@ -76,7 +75,7 @@
  #endif
  #endif
  
-@@ -143,9 +168,13 @@
+@@ -143,9 +167,13 @@
  #endif
  realSrcLoc _ = Nothing
  
@@ -91,7 +90,7 @@
  #elif __GLASGOW_HASKELL__ >= 900
  hsLTyVarBndrToType :: LHsTyVarBndr flag (GhcPass p) -> LHsType (GhcPass p)
  hsLTyVarBndrToType x = noL $ HsTyVar noE NotPromoted $ noL $ hsLTyVarName x
-@@ -179,6 +208,12 @@
+@@ -179,6 +207,12 @@
  mkAppType expr typ = noL $ HsAppType noE expr (HsWC noE typ)
  mkTypeAnn expr typ = noL $ ExprWithTySig noE expr (HsWC noE (HsIB noE typ))
  
@@ -104,7 +103,7 @@
  #elif __GLASGOW_HASKELL__ >= 906
  
  -- GHC 9.6+
-@@ -205,11 +240,17 @@
+@@ -205,11 +239,17 @@
  mkFunTy a b = noL $ HsFunTy noE (HsUnrestrictedArrow NormalSyntax) a b
  newFunBind a b = FunBind noE (reLocA a) b []
  
@@ -123,7 +122,7 @@
  
  #else
  
-@@ -232,6 +273,12 @@
+@@ -232,6 +272,12 @@
  compat_m_pats :: [Pat GhcPs] -> [Pat GhcPs]
  compat_m_pats = id
  
@@ -136,7 +135,7 @@
  #else
  
  -- 8.10
-@@ -261,6 +308,23 @@
+@@ -261,6 +307,23 @@
  qualifiedImplicitImport x = noL $ ImportDecl noE NoSourceText (noL x) Nothing NotBoot False
      QualifiedPost {- qualified -} True {- implicit -} Nothing Nothing
  
@@ -160,7 +159,7 @@
  #elif __GLASGOW_HASKELL__ >= 906
  
  -- GHC 9.6+
-@@ -296,6 +360,8 @@
+@@ -296,6 +359,8 @@
      unused = error "never called"
  #elif __GLASGOW_HASKELL__ < 810
  freeTyVars = freeKiTyVarsAllVars . extractHsTyRdrTyVars
