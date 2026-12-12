@@ -1,0 +1,28 @@
+--- a/plugin/Compat.hs
++++ b/plugin/Compat.hs
+@@ -64,7 +64,7 @@ class WithoutLoc a b | b -> a where
+   -- different places. This class is intended to abstract over this.
+   noL :: a -> b
+ 
+-#if __GLASGOW_HASKELL__ >= 902
++#if __GLASGOW_HASKELL__ >= 902 && __GLASGOW_HASKELL__ < 910
+ instance WithoutLoc a (GenLocated (SrcAnn ann) a) where
+   noL = reLocA . noLoc
+ #endif
+@@ -75,7 +75,7 @@ instance WithoutLoc (HsTupArg p)         (HsTupArg p)         where noL = id
+ instance WithoutLoc (HsLocalBindsLR p q) (HsLocalBindsLR p q) where noL = id
+ 
+-#if __GLASGOW_HASKELL__ < 902
++#if __GLASGOW_HASKELL__ < 902 || __GLASGOW_HASKELL__ >= 910
+ reLocA :: Located e -> Located e
+ reLocA = id
+ 
+@@ -143,7 +143,7 @@ realSrcLoc (RealSrcLoc x _) = Just x
+ #endif
+ realSrcLoc _ = Nothing
+ 
+-#if __GLASGOW_HASKELL__ >= 902
++#if __GLASGOW_HASKELL__ >= 902 && __GLASGOW_HASKELL__ < 910
+ hsLTyVarBndrToType :: (Anno (IdP (GhcPass p)) ~ SrcSpanAnn' (EpAnn NameAnn)) => LHsTyVarBndr flag (GhcPass p) -> LHsType (GhcPass p)
+ hsLTyVarBndrToType x = noL $ HsTyVar noE NotPromoted $ noL $ hsLTyVarName x
+ #elif __GLASGOW_HASKELL__ >= 900
