@@ -21,10 +21,11 @@ in
     let
       base = hl.markUnbroken (hl.doJailbreak (super.callHackage "record-dot-preprocessor" "0.2.17" { }));
       # GHC 9.10: SrcAnn / SrcSpanAnn' removed from selective >=902 CPP paths (run #43).
+      # Cap only SrcAnn / SrcSpanAnn' blocks (67, 146). Do not widen <902 at 78 — GHC 9.10
+      # exports reLoc from GHC.Hs; a local reLoc stub causes GHC-87543 at ~300 (run #52).
       ghc910Cpp = ''
         sed -i \
           -e '67s/#if __GLASGOW_HASKELL__ >= 902/#if __GLASGOW_HASKELL__ >= 902 \&\& __GLASGOW_HASKELL__ < 910/' \
-          -e '78s/#if __GLASGOW_HASKELL__ < 902/#if __GLASGOW_HASKELL__ < 902 || __GLASGOW_HASKELL__ >= 910/' \
           -e '146s/#if __GLASGOW_HASKELL__ >= 902/#if __GLASGOW_HASKELL__ >= 902 \&\& __GLASGOW_HASKELL__ < 910/' \
           plugin/Compat.hs
       '';
