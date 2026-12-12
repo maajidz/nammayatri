@@ -86,6 +86,8 @@
 +#if __GLASGOW_HASKELL__ >= 902 && __GLASGOW_HASKELL__ < 910
  hsLTyVarBndrToType :: (Anno (IdP (GhcPass p)) ~ SrcSpanAnn' (EpAnn NameAnn)) => LHsTyVarBndr flag (GhcPass p) -> LHsType (GhcPass p)
  hsLTyVarBndrToType x = noL $ HsTyVar noE NotPromoted $ noL $ hsLTyVarName x
++#elif __GLASGOW_HASKELL__ >= 910
++hsLTyVarBndrToType x = noL $ HsTyVar noE NotPromoted $ noLocA (unLoc (hsLTyVarName x))
  #elif __GLASGOW_HASKELL__ >= 900
 @@ -179,6 +204,12 @@
  mkAppType expr typ = noL $ HsAppType noE expr (HsWC noE typ)
@@ -95,7 +97,7 @@
 +
 +-- GHC 9.10+
 +mkAppType expr typ = noL $ HsAppType noAnn expr (HsWC noE typ)
-+mkTypeAnn expr typ = noL $ ExprWithTySig noE expr (hsTypeToHsSigWcType typ)
++mkTypeAnn expr typ = noL $ ExprWithTySig noAnn expr (hsTypeToHsSigWcType typ)
 +
  #elif __GLASGOW_HASKELL__ >= 906
  
