@@ -1,5 +1,5 @@
---- a/plugin/Compat.hs	2026-12-12 09:35:39.177242011 +0000
-+++ b/plugin/Compat.hs	2026-12-12 09:35:46.817190529 +0000
+--- a/plugin/Compat.hs	2026-12-12 09:52:20.682395532 +0000
++++ b/plugin/Compat.hs	2026-12-12 09:52:20.694395450 +0000
 @@ -64,7 +64,7 @@
    -- different places. This class is intended to abstract over this.
    noL :: a -> b
@@ -47,8 +47,8 @@
 +#elif __GLASGOW_HASKELL__ >= 910
 +
 +-- GHC 9.10+
-+mkFunTy a b = noL $ HsFunTy noE a b
-+newFunBind a b = FunBind noE a b []
++mkFunTy a b = noL $ HsFunTy noE (HsUnrestrictedArrow NormalSyntax) a b
++newFunBind a b = FunBind noE a b
 +
  #elif __GLASGOW_HASKELL__ >= 906
  
