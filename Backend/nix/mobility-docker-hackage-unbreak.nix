@@ -1,0 +1,12 @@
+# Re-pin broken Hackage packages for mobility-docker shellFor IFD (whatsapp-bot closure).
+{ pkgs }:
+self: super:
+let
+  hl = pkgs.haskell.lib;
+  unbreak = name: ver:
+    hl.markUnbroken (hl.doJailbreak (super.callHackage name ver { }));
+in
+{
+  int-cast = unbreak "int-cast" "0.2.0.0";
+  wire-streams = unbreak "wire-streams" "0.1.1.0";
+}
