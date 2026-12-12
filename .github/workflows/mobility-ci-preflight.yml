@@ -1,0 +1,46 @@
+# Fast mobility CI guards on PRs — no cabal compile (docker-mobility.yml stays on main/tags only).
+name: Mobility CI preflight
+
+on:
+  pull_request:
+    paths:
+      - Backend/**
+      - flake.lock
+      - .github/workflows/docker-mobility.yml
+      - .github/workflows/mobility-ci-preflight.yml
+  push:
+    branches:
+      - "cursor/**"
+    paths:
+      - Backend/**
+      - flake.lock
+      - .github/workflows/docker-mobility.yml
+      - .github/workflows/mobility-ci-preflight.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  lint-and-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package list + transitive locals
+        run: |
+          ./Backend/nix/check-mobility-docker-packages.sh
+          ./Backend/nix/check-mobility-transitive-locals.sh
+
+      - uses: DeterminateSystems/nix-installer-action@90bb610b90bf290cad97484ba341453bd1cbefea
+
+      - uses: DeterminateSystems/magic-nix-cache-action@87b14cf437d03d37989d87f0fa5ce4f5dc1a330b
+        with:
+          use-flakehub: false
+
+      - name: Nix eval mobility-cabal-ci
+        env:
+          NIX_CONFIG: max-call-depth = 1000000
+        run: nix develop .#mobility-cabal-ci --accept-flake-config --command true
