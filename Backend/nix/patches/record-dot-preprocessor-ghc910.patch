@@ -40,16 +40,22 @@
  #endif
  
  ---------------------------------------------------------------------
-@@ -115,7 +128,7 @@
+@@ -114,9 +127,12 @@
+   noE = XImportDeclPass noE NoSourceText True {- implicit -}
  
  instance WithoutExt GHC.Types.Basic.Origin where
++#if __GLASGOW_HASKELL__ >= 910
++  noE = Generated OtherExpansion SkipPmc
++#elif __GLASGOW_HASKELL__ >= 908
++  noE = Generated SkipPmc
++#else
    noE = Generated
 -#if __GLASGOW_HASKELL__ >= 908
-+#if __GLASGOW_HASKELL__ >= 908 && __GLASGOW_HASKELL__ < 910
-           SkipPmc
+-          SkipPmc
  #endif
  #endif
-@@ -143,7 +156,7 @@
+ 
+@@ -143,7 +159,7 @@
  #endif
  realSrcLoc _ = Nothing
  
@@ -58,20 +64,20 @@
  hsLTyVarBndrToType :: (Anno (IdP (GhcPass p)) ~ SrcSpanAnn' (EpAnn NameAnn)) => LHsTyVarBndr flag (GhcPass p) -> LHsType (GhcPass p)
  hsLTyVarBndrToType x = noL $ HsTyVar noE NotPromoted $ noL $ hsLTyVarName x
  #elif __GLASGOW_HASKELL__ >= 900
-@@ -179,6 +192,12 @@
+@@ -179,6 +195,12 @@
  mkAppType expr typ = noL $ HsAppType noE expr (HsWC noE typ)
  mkTypeAnn expr typ = noL $ ExprWithTySig noE expr (HsWC noE (HsIB noE typ))
  
 +#elif __GLASGOW_HASKELL__ >= 910
 +
 +-- GHC 9.10+
-+mkAppType expr typ = noL $ HsAppType noSrcSpan expr (HsWC noE typ)
++mkAppType expr typ = noL $ HsAppType noAnn expr (HsWC noE typ)
 +mkTypeAnn expr typ = noL $ ExprWithTySig noE expr (hsTypeToHsSigWcType typ)
 +
  #elif __GLASGOW_HASKELL__ >= 906
  
  -- GHC 9.6+
-@@ -205,11 +224,17 @@
+@@ -205,11 +227,17 @@
  mkFunTy a b = noL $ HsFunTy noE (HsUnrestrictedArrow NormalSyntax) a b
  newFunBind a b = FunBind noE (reLocA a) b []
  
@@ -90,7 +96,7 @@
  
  #else
  
-@@ -296,6 +321,8 @@
+@@ -296,6 +324,8 @@
      unused = error "never called"
  #elif __GLASGOW_HASKELL__ < 810
  freeTyVars = freeKiTyVarsAllVars . extractHsTyRdrTyVars
@@ -99,3 +105,4 @@
  #else
  freeTyVars = map reLoc . extractHsTyRdrTyVars
  #endif
+
