@@ -1,0 +1,37 @@
+diff --git a/src/EulerHS/Logger/Interpreter.hs b/src/EulerHS/Logger/Interpreter.hs
+index 5659dff..2dfada4 100644
+--- a/src/EulerHS/Logger/Interpreter.hs
++++ b/src/EulerHS/Logger/Interpreter.hs
+@@ -1,4 +1,5 @@
+ {-# LANGUAGE BangPatterns #-}
++{-# LANGUAGE TypeOperators #-}
+ 
+ module EulerHS.Logger.Interpreter
+   ( -- * Core Logger Interpreter
+@@ -55,7 +56,7 @@ interpretLogger
+           Impl.sendPendingMsg flowFormatter handle $ T.convertToPendingMsg mbFlowGuid msgLogLevel msgNum x versionMessage
+           case severityCounterHandle of
+             Nothing -> pure ()
+-            Just scHandle -> scHandle.incCounter msgLogLevel
++            Just scHandle -> R.incCounter scHandle msgLogLevel
+ 
+ runLogger :: Maybe FlowGUID -> R.LoggerRuntime -> Logger a -> IO a
+ runLogger mbFlowGuid loggerRt = foldF (interpretLogger mbFlowGuid loggerRt)
+diff --git a/src/EulerHS/Logger/Runtime.hs b/src/EulerHS/Logger/Runtime.hs
+index ac0a589..8e15859 100644
+--- a/src/EulerHS/Logger/Runtime.hs
++++ b/src/EulerHS/Logger/Runtime.hs
+@@ -1,4 +1,5 @@
+ -- due to RDP - Koz
++{-# LANGUAGE TypeOperators #-}
+ {-# OPTIONS_GHC -Wno-incomplete-record-updates #-}
+ 
+ module EulerHS.Logger.Runtime
+@@ -9,6 +10,7 @@ module EulerHS.Logger.Runtime
+     shouldLogRawSql,
+     shouldLogAPI,
+     incLogCounter,
++    incCounter,
+     createCoreRuntime,
+     createVoidLoggerRuntime,
+     createMemoryLoggerRuntime,
