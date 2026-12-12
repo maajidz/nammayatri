@@ -212,6 +212,11 @@ in
             jailbreak = true;
             check = false;
           };
+          record-dot-preprocessor = {
+            broken = false;
+            jailbreak = true;
+            check = false;
+          };
           streamly.jailbreak = true;
           base32.jailbreak = true;
           cryptostore.check = false;
