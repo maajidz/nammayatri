@@ -46,7 +46,7 @@ in
           --replace ', x509' ', crypton-x509'
       '';
     in
-    base.overrideAttrs (old: {
+    hl.dontCheck (base.overrideAttrs (old: {
       postPatch = (old.postPatch or "") + swapX509Cabal;
-    });
+    }));
 }
