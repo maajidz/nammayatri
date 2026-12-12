@@ -61,5 +61,10 @@ in
       jailbreak = true;
       check = false;
     };
+    text-format = {
+      broken = false;
+      jailbreak = true;
+      check = false;
+    };
   };
 }
