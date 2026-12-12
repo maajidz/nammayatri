@@ -6,11 +6,11 @@ let
   # shellFor/jailbreak can pass -fuse_crypton without crypton-* in the configure package-db (run #47).
   cryptostoreNoCrypton =
     drv:
-    hl.dontCheck (hl.doJailbreak (drv.overrideCabal (cabal: {
+    hl.dontCheck (hl.overrideCabal (hl.doJailbreak drv) (cabal: {
       configureFlags =
         lib.filter (f: f != "-fuse_crypton" && f != "+use_crypton") (cabal.configureFlags or [])
         ++ [ "-f-use_crypton" ];
-    })));
+    }));
   unbreak = name: ver:
     hl.markUnbroken (hl.doJailbreak (super.callHackage name ver { }));
 in
