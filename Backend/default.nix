@@ -182,16 +182,10 @@ in
               "--ghc-options=-fno-specialise-aggressively"
             ]);
         };
-        # shellFor IFD (whatsapp-bot → int-cast): pin + overlay; settings alone missed #20.
         otherOverlays = [
-          (self: super:
-            let hl = pkgs.haskell.lib;
-            in {
-              int-cast = hl.markUnbroken (hl.doJailbreak (super.callHackage "int-cast" "0.2.0.0" { }));
-            })
+          (import ./nix/mobility-docker-hackage-unbreak.nix { inherit pkgs; })
         ];
         packages = mobilityDockerLocalPackages // {
-            int-cast.source = "0.2.0.0";
             streamly.source = "0.10.1";
             unicode-data.source = "0.3.1";
             zip-archive.source = inputs.zip-archive-hs;
@@ -209,6 +203,11 @@ in
             check = false;
           };
           int-cast = {
+            broken = false;
+            jailbreak = true;
+            check = false;
+          };
+          wire-streams = {
             broken = false;
             jailbreak = true;
             check = false;
