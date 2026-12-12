@@ -12,7 +12,7 @@ in
     ./nix/osrm.nix
     ./load-test
   ] ++ lib.optionals dbManagerEnabled [ ./nix/db-manager.nix ];
-  perSystem = { config, self', pkgs, lib, system, inputs, ... }:
+  perSystem = { config, self', pkgs, lib, system, ... }:
     let
       # Packages to exclude from CI builds (not needed for production deployment)
       ciExcludedPackages = [
