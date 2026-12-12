@@ -3,10 +3,18 @@
 self: super:
 let
   hl = pkgs.haskell.lib;
+  lib = pkgs.lib;
   unbreak = name: ver:
     hl.markUnbroken (hl.doJailbreak (super.callHackage name ver { }));
 in
 {
+  # GHC 9.10 IFD: Hackage 0.5.0.0 defaults -fuse_crypton but crypton-* may be absent from shellFor DB (XOX-6).
+  cryptostore =
+    hl.overrideCabal super.cryptostore (drv: {
+      configureFlags =
+        lib.filter (f: !(lib.hasInfix "use_crypton" f)) drv.configureFlags
+        ++ [ "--flags=-use_crypton" ];
+    });
   int-cast = unbreak "int-cast" "0.2.0.0";
   wire-streams = unbreak "wire-streams" "0.1.1.0";
   record-dot-preprocessor =
