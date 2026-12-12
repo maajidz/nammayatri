@@ -119,8 +119,6 @@ in
       # shellFor scope excludes alchemist/sdk-event-pipeline/etc.; devShell tools drop HLS (run #7/#14).
       haskellProjects.mobility-docker = {
         projectRoot = ./.;
-        # Reuse flake pkgs.haskellPackages so crypton/cryptostore match cabal-main-push (run #36).
-        basePackages = pkgs.haskellPackages;
         imports = [
           inputs.beckn-gateway.haskellFlakeProjectModules.output
         ];
