@@ -36,4 +36,22 @@ in
     hl.dontCheck (hl.disableLibraryProfiling super.prometheus-metrics-ghc);
   wai-middleware-prometheus = hl.disableLibraryProfiling super.wai-middleware-prometheus;
   cryptostore = cryptostoreNoCrypton super.cryptostore;
+  # jwt links x509 + crypton-x509; PEM readers return crypton PubKey (run #87 / GHC 9.10 shard).
+  jwt =
+    let
+      swapX509Dep = dep:
+        if lib.hasPrefix "x509-store" dep then
+          lib.replaceStrings [ "x509-store" ] [ "crypton-x509-store" ] dep
+        else if lib.hasPrefix "x509" dep then
+          lib.replaceStrings [ "x509" ] [ "crypton-x509" ] dep
+        else
+          dep;
+      mapDeps = deps: map swapX509Dep deps;
+      base = hl.markUnbroken (hl.doJailbreak (super.callHackage "jwt" "0.11.0" { }));
+    in
+    hl.overrideCabal base (cabal: {
+      library = (cabal.library or { }) // {
+        "build-depends" = mapDeps (cabal.library."build-depends" or [ ]);
+      };
+    });
 }
