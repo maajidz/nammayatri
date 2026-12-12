@@ -175,7 +175,7 @@
  import GHC.Types.SrcLoc
  #endif
 +#if __GLASGOW_HASKELL__ >= 910
-+import GHC.Parser.Annotation (getLocA, noAnn, noAnnSrcSpan, reLoc)
++import GHC.Parser.Annotation (getLocA, noAnn, noAnnSrcSpan, reLoc, NoAnnSortKey)
 +#endif
  #if __GLASGOW_HASKELL__ >= 906
  import qualified Data.List.NonEmpty as NE
@@ -205,7 +205,19 @@
        (noE, mempty) (hsTypeToHsSigType $ reLocA typ)
  #else
        noE (HsIB noE typ)
-@@ -200,13 +210,21 @@
+@@ -140,7 +150,11 @@
+                     }
+                 set = noL $ HsLam noE $ mg1 Match
+                     { m_ext     = noE
++#if __GLASGOW_HASKELL__ >= 910
++                    , m_ctxt    = LamAlt LamSingle
++#else
+                     , m_ctxt    = LambdaExpr
++#endif
+                     , m_pats    = compat_m_pats [VarPat noE $ noL vX]
+                     , m_grhss   = GRHSs noE [noL $ GRHS noE [] $ noL update] (noL $ EmptyLocalBinds noE)
+                     }
+@@ -200,13 +214,21 @@
  getFields modName DataDecl{tcdDataDefn=HsDataDefn{..}, ..} = concatMap ctor dd_cons
      where
          ctor :: LConDecl GhcPs -> [(LHsType GhcPs, GHC.RdrName, FieldOcc GhcPs, HsType GhcPs)]
@@ -227,7 +239,7 @@
          tyName = case (tcdLName, modName) of
              (L l (GHC.Unqual name), Just modName') -> L l (GHC.Qual modName' name)
              _ -> tcdLName
-@@ -222,7 +240,9 @@
+@@ -222,7 +244,9 @@
                  not $ isLHsForAllTy ty,
                  name <- cd_fld_names
          ]
@@ -238,7 +250,7 @@
      ConDeclGADT {con_g_args = RecConGADT (L _ args) _, con_res_ty, con_names} ->
  #elif __GLASGOW_HASKELL__ >= 901
      ConDeclGADT {con_g_args = RecConGADT (L _ args), con_res_ty, con_names} ->
-@@ -258,7 +278,11 @@
+@@ -258,7 +282,11 @@
      , (rhsApp, rhs) <- getAppLHS rhs
      , (rhsRec, rhs) <- getRec rhs
      , Just sel <- getSelector rhs
@@ -250,7 +262,7 @@
  
  -- Turn (.foo.bar) into getField calls
  onExp (reLoc -> L o (SectionR _ mid@(isDot -> True) rhs))
-@@ -268,8 +292,13 @@
+@@ -268,8 +296,13 @@
      , Just sels <- getSelectors rhs
      -- Don't bracket here. The argument came in as a section so it's
      -- already enclosed in brackets.
@@ -264,7 +276,7 @@
  
  -- Turn a{b=c, ...} into setField calls
  #if __GLASGOW_HASKELL__ >= 908
-@@ -305,14 +334,23 @@
+@@ -305,14 +338,23 @@
                             } : flds)
  #endif
              | let sel = mkSelector lbl
@@ -288,7 +300,7 @@
  
  getSelector :: LHsExpr GhcPs -> Maybe (LHsType GhcPs)
  getSelector (L _ (HsVar _ (reLoc -> L o sym)))
-@@ -347,7 +385,12 @@
+@@ -347,7 +389,12 @@
  -- | Lens on: [r]{f1=x1}{f2=x2}
  getRec :: LHsExpr GhcPs -> (LHsExpr GhcPs -> LHsExpr GhcPs, LHsExpr GhcPs)
  -- important to copy the location back over, since we check the whitespace hasn't changed
@@ -301,7 +313,7 @@
  getRec x = (id, x)
  
  -- | Is it equal to: .
-@@ -356,20 +399,34 @@
+@@ -356,20 +403,34 @@
  isDot _ = False
  
  mkVar :: GHC.RdrName -> LHsExpr GhcPs
@@ -337,7 +349,7 @@
  #else
  adjacent :: Located a -> Located b -> Bool
  adjacentBy :: Int -> Located a -> Located b -> Bool
-@@ -409,7 +466,10 @@
+@@ -409,7 +470,10 @@
          eqQual :: HsType GhcPs
          eqQual =
            HsOpTy
