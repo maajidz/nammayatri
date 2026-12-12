@@ -62,25 +62,16 @@ in
         root = ./.;
       };
       mobilityDockerPackageNames = lib.attrNames mobilityDockerLocalPackages;
-      # IFD for beam-migrate etc.: allowBroken/unfree on a mobility-only package set.
-      # unix-memory-0.1.2 is marked broken (GHC 9.10 test failure only); skip tests (run #31).
-      mobilityDockerBasePackages =
-        let
-          mobilityPkgs = import inputs.nixpkgs {
-            inherit system;
-            config.allowBroken = true;
-            config.allowUnfree = true;
-          };
-        in
-        mobilityPkgs.haskellPackages.extend (self: super: {
-          unix-memory =
-            mobilityPkgs.haskell.lib.markUnbroken
-              (mobilityPkgs.haskell.lib.dontCheck super.unix-memory);
-          # text-format-0.3.2.1 caps base <4.19; GHC 9.10 ships base 4.19+ (run #34 / XOX-6).
-          text-format =
-            mobilityPkgs.haskell.lib.markUnbroken
-              (mobilityPkgs.haskell.lib.doJailbreak super.text-format);
-        });
+      # Reuse flake pkgs.haskellPackages (crypton/cryptostore stack matches cabal-main-push).
+      # Extend only mobility-docker IFD outliers (runs #31/#34); avoid fresh nixpkgs import (#36 cryptostore).
+      mobilityDockerBasePackages = pkgs.haskellPackages.extend (self: super: {
+        unix-memory =
+          pkgs.haskell.lib.markUnbroken
+            (pkgs.haskell.lib.dontCheck super.unix-memory);
+        text-format =
+          pkgs.haskell.lib.markUnbroken
+            (pkgs.haskell.lib.doJailbreak super.text-format);
+      });
       backendShellHook = ''
         # Default stack limit (8 MB) is too small for linking rider-app-exe
         # and dynamic-offer-driver-app-exe — ld recurses the symbol table and
