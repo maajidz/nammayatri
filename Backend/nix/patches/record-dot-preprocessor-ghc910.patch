@@ -10,7 +10,7 @@
  #endif
  #if __GLASGOW_HASKELL__ < 808
  import System.IO.Unsafe as Compat (unsafePerformIO)
-@@ -64,9 +67,27 @@
+@@ -64,9 +67,33 @@
    -- different places. This class is intended to abstract over this.
    noL :: a -> b
  
@@ -36,10 +36,16 @@
 +
 +noLMatchAlts :: [LMatch GhcPs (LHsExpr GhcPs)] -> GenLocated SrcSpanAnnL [LMatch GhcPs (LHsExpr GhcPs)]
 +noLMatchAlts = noLocA
++
++noLExpr :: HsExpr GhcPs -> LHsExpr GhcPs
++noLExpr = noLocA
++
++noLGRHS :: GRHS GhcPs (LHsExpr GhcPs) -> LGRHS GhcPs (LHsExpr GhcPs)
++noLGRHS = noLocA
  #endif
  
  instance WithoutLoc a (Located a) where
-@@ -81,6 +102,9 @@
+@@ -81,6 +108,9 @@
  
  reLoc :: Located e -> Located e
  reLoc = id
@@ -49,7 +55,7 @@
  #endif
  
  ---------------------------------------------------------------------
-@@ -93,12 +117,24 @@
+@@ -93,12 +123,24 @@
    -- intended to abstract over this.
    noE :: a
  
@@ -75,7 +81,7 @@
  #endif
  
  #if __GLASGOW_HASKELL__ >= 810
-@@ -114,9 +150,12 @@
+@@ -114,9 +156,12 @@
    noE = XImportDeclPass noE NoSourceText True {- implicit -}
  
  instance WithoutExt GHC.Types.Basic.Origin where
@@ -90,7 +96,7 @@
  #endif
  #endif
  
-@@ -143,9 +182,13 @@
+@@ -143,9 +188,13 @@
  #endif
  realSrcLoc _ = Nothing
  
@@ -105,7 +111,7 @@
  #elif __GLASGOW_HASKELL__ >= 900
  hsLTyVarBndrToType :: LHsTyVarBndr flag (GhcPass p) -> LHsType (GhcPass p)
  hsLTyVarBndrToType x = noL $ HsTyVar noE NotPromoted $ noL $ hsLTyVarName x
-@@ -179,6 +222,12 @@
+@@ -179,6 +228,12 @@
  mkAppType expr typ = noL $ HsAppType noE expr (HsWC noE typ)
  mkTypeAnn expr typ = noL $ ExprWithTySig noE expr (HsWC noE (HsIB noE typ))
  
@@ -118,7 +124,7 @@
  #elif __GLASGOW_HASKELL__ >= 906
  
  -- GHC 9.6+
-@@ -205,11 +254,17 @@
+@@ -205,11 +260,17 @@
  mkFunTy a b = noL $ HsFunTy noE (HsUnrestrictedArrow NormalSyntax) a b
  newFunBind a b = FunBind noE (reLocA a) b []
  
@@ -137,7 +143,7 @@
  
  #else
  
-@@ -232,6 +287,12 @@
+@@ -232,6 +293,12 @@
  compat_m_pats :: [Pat GhcPs] -> [Pat GhcPs]
  compat_m_pats = id
  
@@ -150,7 +156,7 @@
  #else
  
  -- 8.10
-@@ -261,6 +322,23 @@
+@@ -261,6 +328,23 @@
  qualifiedImplicitImport x = noL $ ImportDecl noE NoSourceText (noL x) Nothing NotBoot False
      QualifiedPost {- qualified -} True {- implicit -} Nothing Nothing
  
@@ -174,7 +180,7 @@
  #elif __GLASGOW_HASKELL__ >= 906
  
  -- GHC 9.6+
-@@ -296,6 +374,8 @@
+@@ -296,6 +380,8 @@
      unused = error "never called"
  #elif __GLASGOW_HASKELL__ < 810
  freeTyVars = freeKiTyVarsAllVars . extractHsTyRdrTyVars
@@ -220,7 +226,7 @@
        (noE, mempty) (hsTypeToHsSigType $ reLocA typ)
  #else
        noE (HsIB noE typ)
-@@ -138,9 +148,17 @@
+@@ -138,11 +148,23 @@
                      , m_pats    = compat_m_pats [VarPat noE $ noL vR]
                      , m_grhss   = GRHSs noE [noL $ GRHS noE [] $ noL $ ExplicitTuple noE [ noL $ Present noE set, noL $ Present noE get] GHC.Boxed] (noL $ EmptyLocalBinds noE)
                      }
@@ -236,9 +242,15 @@
                      , m_ctxt    = LambdaExpr
 +#endif
                      , m_pats    = compat_m_pats [VarPat noE $ noL vX]
++#if __GLASGOW_HASKELL__ >= 910
++                    , m_grhss   = GRHSs noE [noLGRHS $ GRHS noE [] $ noLExpr update] (noL $ EmptyLocalBinds noE)
++#else
                      , m_grhss   = GRHSs noE [noL $ GRHS noE [] $ noL update] (noL $ EmptyLocalBinds noE)
++#endif
                      }
-@@ -175,7 +193,9 @@
+                 update :: HsExpr GhcPs
+                 update = RecordUpd noE (noL $ GHC.HsVar noE $ noL vR)
+@@ -175,7 +197,9 @@
  #endif
  
          mg1 :: Match GhcPs (LHsExpr GhcPs) -> MatchGroup GhcPs (LHsExpr GhcPs)
@@ -249,7 +261,7 @@
          mg1 x = MG noE (noL [noL x])
  #else
          mg1 x = MG noE (noL [noL x]) GHC.Generated
-@@ -200,13 +220,21 @@
+@@ -200,13 +224,21 @@
  getFields modName DataDecl{tcdDataDefn=HsDataDefn{..}, ..} = concatMap ctor dd_cons
      where
          ctor :: LConDecl GhcPs -> [(LHsType GhcPs, GHC.RdrName, FieldOcc GhcPs, HsType GhcPs)]
@@ -271,7 +283,7 @@
          tyName = case (tcdLName, modName) of
              (L l (GHC.Unqual name), Just modName') -> L l (GHC.Qual modName' name)
              _ -> tcdLName
-@@ -222,7 +250,9 @@
+@@ -222,7 +254,9 @@
                  not $ isLHsForAllTy ty,
                  name <- cd_fld_names
          ]
@@ -282,7 +294,7 @@
      ConDeclGADT {con_g_args = RecConGADT (L _ args) _, con_res_ty, con_names} ->
  #elif __GLASGOW_HASKELL__ >= 901
      ConDeclGADT {con_g_args = RecConGADT (L _ args), con_res_ty, con_names} ->
-@@ -258,7 +288,11 @@
+@@ -258,7 +292,11 @@
      , (rhsApp, rhs) <- getAppLHS rhs
      , (rhsRec, rhs) <- getRec rhs
      , Just sel <- getSelector rhs
@@ -294,7 +306,7 @@
  
  -- Turn (.foo.bar) into getField calls
  onExp (reLoc -> L o (SectionR _ mid@(isDot -> True) rhs))
-@@ -268,8 +302,13 @@
+@@ -268,8 +306,13 @@
      , Just sels <- getSelectors rhs
      -- Don't bracket here. The argument came in as a section so it's
      -- already enclosed in brackets.
@@ -308,7 +320,7 @@
  
  -- Turn a{b=c, ...} into setField calls
  #if __GLASGOW_HASKELL__ >= 908
-@@ -305,14 +344,23 @@
+@@ -305,14 +348,23 @@
                             } : flds)
  #endif
              | let sel = mkSelector lbl
@@ -332,7 +344,7 @@
  
  getSelector :: LHsExpr GhcPs -> Maybe (LHsType GhcPs)
  getSelector (L _ (HsVar _ (reLoc -> L o sym)))
-@@ -347,7 +395,12 @@
+@@ -347,7 +399,12 @@
  -- | Lens on: [r]{f1=x1}{f2=x2}
  getRec :: LHsExpr GhcPs -> (LHsExpr GhcPs -> LHsExpr GhcPs, LHsExpr GhcPs)
  -- important to copy the location back over, since we check the whitespace hasn't changed
@@ -345,14 +357,14 @@
  getRec x = (id, x)
  
  -- | Is it equal to: .
-@@ -356,20 +409,34 @@
+@@ -356,20 +413,34 @@
  isDot _ = False
  
  mkVar :: GHC.RdrName -> LHsExpr GhcPs
 +#if __GLASGOW_HASKELL__ >= 910
- mkVar = noL . HsVar noE . noL
-+#else
 +mkVar = noL . HsVar noE . noL
++#else
+ mkVar = noL . HsVar noE . noL
 +#endif
  
  mkParen :: LHsExpr GhcPs -> LHsExpr GhcPs
@@ -360,9 +372,9 @@
  
  mkApp :: LHsExpr GhcPs -> LHsExpr GhcPs -> LHsExpr GhcPs
 +#if __GLASGOW_HASKELL__ >= 910
- mkApp x y = noL $ HsApp noE x y
-+#else
 +mkApp x y = noL $ HsApp noE x y
++#else
+ mkApp x y = noL $ HsApp noE x y
 +#endif
  
 -#if __GLASGOW_HASKELL__ >= 902
@@ -381,7 +393,7 @@
  #else
  adjacent :: Located a -> Located b -> Bool
  adjacentBy :: Int -> Located a -> Located b -> Bool
-@@ -395,7 +462,11 @@
+@@ -395,7 +466,11 @@
  #if __GLASGOW_HASKELL__ >= 902 && __GLASGOW_HASKELL__ < 904
     Just $
  #endif
@@ -393,7 +405,7 @@
    )
    (noL (fAbs tyVar))
      where
-@@ -409,15 +480,30 @@
+@@ -409,15 +484,30 @@
          eqQual :: HsType GhcPs
          eqQual =
            HsOpTy
