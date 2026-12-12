@@ -1,5 +1,5 @@
 --- a/plugin/Compat.hs	2001-09-09 01:46:40.000000000 +0000
-+++ b/plugin/Compat.hs	2026-12-12 11:46:14.369362825 +0000
++++ b/plugin/Compat.hs	2026-12-12 11:54:06.410338814 +0000
 @@ -41,6 +41,9 @@
  import HsSyn as Compat
  #else
@@ -168,3 +168,25 @@
  #else
  freeTyVars = map reLoc . extractHsTyRdrTyVars
  #endif
+--- a/plugin/RecordDotPreprocessor.hs	2001-09-09 01:46:40.000000000 +0000
++++ b/plugin/RecordDotPreprocessor.hs	2026-12-12 11:54:11.742304494 +0000
+@@ -364,12 +364,18 @@
+ mkApp :: LHsExpr GhcPs -> LHsExpr GhcPs -> LHsExpr GhcPs
+ mkApp x y = noL $ HsApp noE x y
+ 
+-#if __GLASGOW_HASKELL__ >= 902
++#if __GLASGOW_HASKELL__ >= 902 && __GLASGOW_HASKELL__ < 910
+ -- | Are the end of a and the start of b next to each other, no white space
+ adjacent :: GenLocated (SrcAnn ann) a -> GenLocated (SrcAnn ann) b -> Bool
+ 
+ -- | Are the end of a and the start of b next to each other, no white space
+ adjacentBy :: Int -> GenLocated (SrcAnn ann) a -> GenLocated (SrcAnn ann) b -> Bool
++
++#elif __GLASGOW_HASKELL__ >= 910
++-- GHC 9.10+ (SrcAnn removed)
++adjacent :: GenLocated SrcSpanAnnA a -> GenLocated SrcSpanAnnA b -> Bool
++adjacentBy :: Int -> GenLocated SrcSpanAnnA a -> GenLocated SrcSpanAnnA b -> Bool
++
+ #else
+ adjacent :: Located a -> Located b -> Bool
+ adjacentBy :: Int -> Located a -> Located b -> Bool
