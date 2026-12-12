@@ -251,10 +251,13 @@ in
             jailbreak = true;
             check = false;
           };
+          prometheus-client.libraryProfiling = false;
+          prometheus-proc.libraryProfiling = false;
           prometheus-metrics-ghc = {
             check = false;
             libraryProfiling = false;
           };
+          wai-middleware-prometheus.libraryProfiling = false;
         };
         devShell = {
           hoogle = false;

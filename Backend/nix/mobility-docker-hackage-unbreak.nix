@@ -29,8 +29,11 @@ in
     hl.markUnbroken (hl.dontCheck (hl.doJailbreak (super.callHackage "unix-memory" "0.1.2" { })));
   text-format = unbreak "text-format" "0.3.2.1";
   kleene = unbreak "kleene" "0.1";
-  # shellFor enables library profiling; metrics-ghc .p_o needs prof prometheus-client (run #40).
+  # shellFor enables library profiling; prometheus deps lack matching .p libs (runs #40, #59).
+  prometheus-client = hl.disableLibraryProfiling super.prometheus-client;
+  prometheus-proc = hl.disableLibraryProfiling super.prometheus-proc;
   prometheus-metrics-ghc =
     hl.dontCheck (hl.disableLibraryProfiling super.prometheus-metrics-ghc);
+  wai-middleware-prometheus = hl.disableLibraryProfiling super.wai-middleware-prometheus;
   cryptostore = cryptostoreNoCrypton super.cryptostore;
 }
