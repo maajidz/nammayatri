@@ -5,12 +5,12 @@
  #else
  import GHC.Hs as Compat
 +#if __GLASGOW_HASKELL__ >= 910
-+import GHC.Parser.Annotation (reLoc)
++import GHC.Parser.Annotation (AnnContext, AnnParen, noAnn, reLoc)
 +#endif
  #endif
  #if __GLASGOW_HASKELL__ < 808
  import System.IO.Unsafe as Compat (unsafePerformIO)
-@@ -64,9 +67,15 @@
+@@ -64,9 +67,18 @@
    -- different places. This class is intended to abstract over this.
    noL :: a -> b
  
@@ -24,10 +24,13 @@
 +
 +instance WithoutLoc a (GenLocated SrcSpanAnnA a) where
 +  noL = noLocA
++
++instance WithoutLoc (HsContext GhcPs) (LHsContext GhcPs) where
++  noL ctx = L (noAnn :: AnnContext) ctx
  #endif
  
  instance WithoutLoc a (Located a) where
-@@ -81,6 +90,9 @@
+@@ -81,6 +93,9 @@
  
  reLoc :: Located e -> Located e
  reLoc = id
@@ -37,7 +40,7 @@
  #endif
  
  ---------------------------------------------------------------------
-@@ -93,12 +105,21 @@
+@@ -93,12 +108,24 @@
    -- intended to abstract over this.
    noE :: a
  
@@ -57,10 +60,13 @@
 +
 +instance WithoutExt [AddEpAnn] where
 +  noE = []
++
++instance WithoutExt AnnParen where
++  noE = noAnn
  #endif
  
  #if __GLASGOW_HASKELL__ >= 810
-@@ -114,9 +135,12 @@
+@@ -114,9 +141,12 @@
    noE = XImportDeclPass noE NoSourceText True {- implicit -}
  
  instance WithoutExt GHC.Types.Basic.Origin where
@@ -75,7 +81,7 @@
  #endif
  #endif
  
-@@ -143,9 +167,13 @@
+@@ -143,9 +173,13 @@
  #endif
  realSrcLoc _ = Nothing
  
@@ -90,7 +96,7 @@
  #elif __GLASGOW_HASKELL__ >= 900
  hsLTyVarBndrToType :: LHsTyVarBndr flag (GhcPass p) -> LHsType (GhcPass p)
  hsLTyVarBndrToType x = noL $ HsTyVar noE NotPromoted $ noL $ hsLTyVarName x
-@@ -179,6 +207,12 @@
+@@ -179,6 +213,12 @@
  mkAppType expr typ = noL $ HsAppType noE expr (HsWC noE typ)
  mkTypeAnn expr typ = noL $ ExprWithTySig noE expr (HsWC noE (HsIB noE typ))
  
@@ -103,7 +109,7 @@
  #elif __GLASGOW_HASKELL__ >= 906
  
  -- GHC 9.6+
-@@ -205,11 +239,17 @@
+@@ -205,11 +245,17 @@
  mkFunTy a b = noL $ HsFunTy noE (HsUnrestrictedArrow NormalSyntax) a b
  newFunBind a b = FunBind noE (reLocA a) b []
  
@@ -122,7 +128,7 @@
  
  #else
  
-@@ -232,6 +272,12 @@
+@@ -232,6 +278,12 @@
  compat_m_pats :: [Pat GhcPs] -> [Pat GhcPs]
  compat_m_pats = id
  
@@ -135,7 +141,7 @@
  #else
  
  -- 8.10
-@@ -261,6 +307,23 @@
+@@ -261,6 +313,23 @@
  qualifiedImplicitImport x = noL $ ImportDecl noE NoSourceText (noL x) Nothing NotBoot False
      QualifiedPost {- qualified -} True {- implicit -} Nothing Nothing
  
@@ -159,7 +165,7 @@
  #elif __GLASGOW_HASKELL__ >= 906
  
  -- GHC 9.6+
-@@ -296,6 +359,8 @@
+@@ -296,6 +365,8 @@
      unused = error "never called"
  #elif __GLASGOW_HASKELL__ < 810
  freeTyVars = freeKiTyVarsAllVars . extractHsTyRdrTyVars
@@ -355,7 +361,7 @@
  #else
  adjacent :: Located a -> Located b -> Bool
  adjacentBy :: Int -> Located a -> Located b -> Bool
-@@ -409,7 +474,10 @@
+@@ -409,15 +474,30 @@
          eqQual :: HsType GhcPs
          eqQual =
            HsOpTy
@@ -367,3 +373,25 @@
              EpAnnNotUsed
              GHC.NotPromoted -- TODO: Is this right?
  #else
+             noE
+ #endif
+-            (noL (HsParTy noE (noL rArg)))
++            (noL (HsParTy
++#if __GLASGOW_HASKELL__ >= 910
++                  noAnn
++#else
++                  noE
++#endif
++                  (noL rArg)))
+             (noL var_tilde)
+             (noL tyVar)
+ 
+         qualCtx :: HsContext GhcPs
+-        qualCtx = [noL (HsParTy noE (noL eqQual))]
++        qualCtx = [noL (HsParTy
++#if __GLASGOW_HASKELL__ >= 910
++                         noAnn
++#else
++                         noE
++#endif
++                         (noL eqQual))]
