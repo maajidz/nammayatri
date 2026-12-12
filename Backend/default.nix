@@ -249,6 +249,10 @@ in
             jailbreak = true;
             check = false;
           };
+          prometheus-metrics-ghc = {
+            check = false;
+            libraryProfiling = false;
+          };
         };
         devShell = {
           hoogle = false;
