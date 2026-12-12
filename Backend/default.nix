@@ -123,7 +123,7 @@ in
           inputs.beckn-gateway.haskellFlakeProjectModules.output
         ];
         otherOverlays = [
-          (import ./nix/mobility-docker-hackage-unbreak.nix { inherit pkgs; })
+          (import ./nix/mobility-docker-hackage-unbreak.nix { inherit pkgs lib; })
         ];
         # cabal.project lists the full monorepo; cabal CI uses cabal.project.mobility-docker.
         # REVIEW: never mkForce mobility locals into defaults.packages — dual registration
