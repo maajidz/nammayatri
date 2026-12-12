@@ -14,10 +14,16 @@ on:
         description: Optional additional GHCR tag (e.g. staging-smoke)
         required: false
         type: string
+      cache_bust:
+        description: Suffix to invalidate dist-newstyle cache for this run (e.g. after Nix wiring change)
+        required: false
+        type: string
+        default: "0"
 
 concurrency:
-  group: docker-mobility-${{ github.ref }}
-  cancel-in-progress: true
+  # Key by SHA so a new main push does not cancel an in-flight compile for the previous commit.
+  group: docker-mobility-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -26,10 +32,54 @@ permissions:
 env:
   GHCR_IMAGE: ghcr.io/maajidz/xoxo-cabs-mobility
   IMAGE_TAG: ${{ github.sha }}
+  MOBILITY_CABAL_CACHE_FINGERPRINT: >-
+    ${{ hashFiles(
+      'flake.lock',
+      'Backend/cabal.project.mobility-docker',
+      'Backend/nix/mobility-docker-haskell-packages.nix',
+      'Backend/default.nix'
+    ) }}
+  MOBILITY_CABAL_CACHE_BUST: >-
+    ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.cache_bust || '0' }}
 
 jobs:
+  preflight-nix:
+    name: preflight (nix eval + cabal dry-run)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@90bb610b90bf290cad97484ba341453bd1cbefea
+
+      - name: Set up Magic Nix Cache
+        uses: DeterminateSystems/magic-nix-cache-action@87b14cf437d03d37989d87f0fa5ce4f5dc1a330b
+        with:
+          flakehub-token: ${{ secrets.FLAKEHUB_TOKEN }}
+
+      - name: Nix eval + package DB smoke
+        env:
+          NIX_CONFIG: max-call-depth = 1000000
+        run: |
+          nix develop .#mobility-cabal-ci --accept-flake-config --command bash -lc '
+            source Backend/nix/mobility-ci-cabal-env.sh
+            mobility_ci_cabal_env
+            ghc-pkg field uri-encode version
+            cd Backend
+            cabal build --project-file=cabal.project.mobility-docker --disable-tests \
+              producer:exe:producer-exe --dry-run
+          '
+
+      - name: Mobility package list + transitive locals
+        run: |
+          ./Backend/nix/check-mobility-docker-packages.sh
+          ./Backend/nix/check-mobility-transitive-locals.sh
+
   cabal-staging-shard-1:
     name: cabal-staging (deps + drainers)
+    needs: preflight-nix
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -37,17 +87,19 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@main
+        uses: DeterminateSystems/nix-installer-action@90bb610b90bf290cad97484ba341453bd1cbefea
 
       - name: Set up Magic Nix Cache
-        uses: DeterminateSystems/magic-nix-cache-action@main
+        uses: DeterminateSystems/magic-nix-cache-action@87b14cf437d03d37989d87f0fa5ce4f5dc1a330b
+        with:
+          flakehub-token: ${{ secrets.FLAKEHUB_TOKEN }}
 
       - name: Restore cabal dist-newstyle cache
         id: cabal-cache
         uses: actions/cache/restore@v4
         with:
           path: Backend/dist-newstyle
-          key: mobility-cabal-${{ runner.os }}-${{ hashFiles('flake.lock', 'Backend/cabal.project.mobility-docker') }}
+          key: mobility-cabal-${{ runner.os }}-${{ env.MOBILITY_CABAL_CACHE_FINGERPRINT }}-${{ env.MOBILITY_CABAL_CACHE_BUST }}
           restore-keys: |
             mobility-cabal-${{ runner.os }}-
 
@@ -92,17 +144,19 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@main
+        uses: DeterminateSystems/nix-installer-action@90bb610b90bf290cad97484ba341453bd1cbefea
 
       - name: Set up Magic Nix Cache
-        uses: DeterminateSystems/magic-nix-cache-action@main
+        uses: DeterminateSystems/magic-nix-cache-action@87b14cf437d03d37989d87f0fa5ce4f5dc1a330b
+        with:
+          flakehub-token: ${{ secrets.FLAKEHUB_TOKEN }}
 
       - name: Restore cabal dist-newstyle cache
         id: cabal-cache
         uses: actions/cache/restore@v4
         with:
           path: Backend/dist-newstyle
-          key: mobility-cabal-${{ runner.os }}-${{ hashFiles('flake.lock', 'Backend/cabal.project.mobility-docker') }}
+          key: mobility-cabal-${{ runner.os }}-${{ env.MOBILITY_CABAL_CACHE_FINGERPRINT }}-${{ env.MOBILITY_CABAL_CACHE_BUST }}
           restore-keys: |
             mobility-cabal-${{ runner.os }}-
 
@@ -140,17 +194,19 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@main
+        uses: DeterminateSystems/nix-installer-action@90bb610b90bf290cad97484ba341453bd1cbefea
 
       - name: Set up Magic Nix Cache
-        uses: DeterminateSystems/magic-nix-cache-action@main
+        uses: DeterminateSystems/magic-nix-cache-action@87b14cf437d03d37989d87f0fa5ce4f5dc1a330b
+        with:
+          flakehub-token: ${{ secrets.FLAKEHUB_TOKEN }}
 
       - name: Restore cabal dist-newstyle cache
         id: cabal-cache
         uses: actions/cache/restore@v4
         with:
           path: Backend/dist-newstyle
-          key: mobility-cabal-${{ runner.os }}-${{ hashFiles('flake.lock', 'Backend/cabal.project.mobility-docker') }}
+          key: mobility-cabal-${{ runner.os }}-${{ env.MOBILITY_CABAL_CACHE_FINGERPRINT }}-${{ env.MOBILITY_CABAL_CACHE_BUST }}
           restore-keys: |
             mobility-cabal-${{ runner.os }}-
 
@@ -184,17 +240,19 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@main
+        uses: DeterminateSystems/nix-installer-action@90bb610b90bf290cad97484ba341453bd1cbefea
 
       - name: Set up Magic Nix Cache
-        uses: DeterminateSystems/magic-nix-cache-action@main
+        uses: DeterminateSystems/magic-nix-cache-action@87b14cf437d03d37989d87f0fa5ce4f5dc1a330b
+        with:
+          flakehub-token: ${{ secrets.FLAKEHUB_TOKEN }}
 
       - name: Restore cabal dist-newstyle cache
         id: cabal-cache
         uses: actions/cache/restore@v4
         with:
           path: Backend/dist-newstyle
-          key: mobility-cabal-${{ runner.os }}-${{ hashFiles('flake.lock', 'Backend/cabal.project.mobility-docker') }}
+          key: mobility-cabal-${{ runner.os }}-${{ env.MOBILITY_CABAL_CACHE_FINGERPRINT }}-${{ env.MOBILITY_CABAL_CACHE_BUST }}
           restore-keys: |
             mobility-cabal-${{ runner.os }}-
 
@@ -234,6 +292,40 @@ jobs:
           cp -rT Backend/dhall-configs "$STAGING/opt/app/dhall-configs"
           cp -rT Backend/swagger "$STAGING/opt/app/swagger"
 
+          EXPECTED=(
+            driver-offer-allocator-exe
+            dynamic-offer-driver-app-exe
+            dynamic-offer-driver-drainer-exe
+            kafka-consumers-exe
+            producer-exe
+            rider-app-drainer-exe
+            rider-app-exe
+            rider-app-scheduler-exe
+          )
+          mapfile -t ACTUAL < <(basename -a "$STAGING/bin/"* 2>/dev/null | sort)
+          missing=()
+          extra=()
+          for x in "${EXPECTED[@]}"; do
+            if ! printf '%s\n' "${ACTUAL[@]}" | grep -qx "$x"; then
+              missing+=("$x")
+            fi
+          done
+          for x in "${ACTUAL[@]}"; do
+            if ! printf '%s\n' "${EXPECTED[@]}" | grep -qx "$x"; then
+              extra+=("$x")
+            fi
+          done
+          if (( ${#missing[@]} > 0 || ${#extra[@]} > 0 )); then
+            echo "FATAL: staging/bin exe allowlist mismatch"
+            echo "  missing: ${missing[*]-none}"
+            echo "  extra: ${extra[*]-none}"
+            ls -la "$STAGING/bin"
+            exit 1
+          fi
+          for f in "$STAGING/bin/"*; do
+            file "$f" | grep -q 'ELF' || { echo "FATAL: not ELF: $f"; exit 1; }
+          done
+
           ls -la "$STAGING/bin" | head -20
           echo "staging_path=$STAGING" >> "$GITHUB_ENV"
 
@@ -254,10 +346,12 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@main
+        uses: DeterminateSystems/nix-installer-action@90bb610b90bf290cad97484ba341453bd1cbefea
 
       - name: Set up Magic Nix Cache
-        uses: DeterminateSystems/magic-nix-cache-action@main
+        uses: DeterminateSystems/magic-nix-cache-action@87b14cf437d03d37989d87f0fa5ce4f5dc1a330b
+        with:
+          flakehub-token: ${{ secrets.FLAKEHUB_TOKEN }}
 
       - name: Download staging directory
         uses: actions/download-artifact@v4
@@ -345,8 +439,12 @@ jobs:
         with:
           name: mobility-docker-image
 
-      - name: rider-app-exe --help
+      - name: Smoke — mobility exes --help
         run: |
+          set -euo pipefail
           docker load -i image.tar
           IMG="$(docker images --format '{{.Repository}}:{{.Tag}}' | head -1)"
-          docker run --rm --entrypoint rider-app-exe "$IMG" --help | head -20
+          for exe in rider-app-exe dynamic-offer-driver-app-exe producer-exe; do
+            echo ">> $exe --help"
+            docker run --rm --entrypoint "$exe" "$IMG" --help | head -5
+          done

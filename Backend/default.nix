@@ -62,6 +62,9 @@ in
         root = ./.;
       };
       mobilityDockerPackageNames = lib.attrNames mobilityDockerLocalPackages;
+      haskellProjectCommon = import ./nix/haskell-project-common.nix {
+        inherit lib inputs system localBuild;
+      };
       backendShellHook = ''
         # Default stack limit (8 MB) is too small for linking rider-app-exe
         # and dynamic-offer-driver-app-exe — ld recurses the symbol table and
@@ -106,60 +109,10 @@ in
         # Temporary fix: Optimization level has been reduced for ARM Linux builds.
         # TODO: Monitor does this optimization cause any perf issue
         defaults.settings.defined = {
-          extraConfigureFlags =
-            (lib.optional (system == "aarch64-linux") "--ghc-options=-O1")
-            ++ (lib.optionals localBuild [
-              "--ghc-options=-O0"
-              "--ghc-options=-funfolding-use-threshold20"
-              "--ghc-options=-fno-cse"
-              "--ghc-options=-fmax-simplifier-iterations1"
-              "--ghc-options=-fno-specialise-aggressively"
-            ]);
+          inherit (haskellProjectCommon) extraConfigureFlags;
         };
-        packages = {
-          streamly.source = "0.10.1";
-          unicode-data.source = "0.3.1";
-          zip-archive.source = inputs.zip-archive-hs;
-          namma-dsl.source = inputs.namma-dsl + /lib/namma-dsl;
-          json-logic-hs.source = inputs.json-logic-hs;
-          google-cloud-pubsub.source = inputs.google-cloud-haskell + /lib/google-cloud-pubsub;
-          google-cloud-common.source = inputs.google-cloud-haskell + /lib/google-cloud-common;
-        };
-        settings = {
-          namma-dsl.libraryProfiling = false;
-          location-updates.check = false;
-          singletons-th.jailbreak = true;
-          singletons-base = {
-            jailbreak = true;
-            check = false;
-          };
-          # Cocoa used to be added here on Darwin via the legacy
-          # `darwin.apple_sdk.frameworks` stubs, which now throw; the default
-          # Apple SDK already provides it.
-          streamly.jailbreak = true;
-          base32.jailbreak = true;
-          cryptostore.check = false;
-          cryptostore.jailbreak = true;
-          tls.check = false;
-          # store-0.7.20's test suite references `CTimer`, which base-4.19
-          # (GHC 9.8) dropped from Foreign.C.Types; the library itself builds.
-          store.check = false;
-          # conduit-extra-1.3.8 test suite intermittently deadlocks in CI
-          # (thread blocked indefinitely in an MVar operation).
-          conduit-extra.check = false;
-          # Test suite shells out to `which` / infozip; not on PATH in darwin Nix sandbox.
-          zip-archive.check = false;
-          google-cloud-pubsub.check = false;
-          google-cloud-common.check = false;
-          unicode-data.jailbreak = true;
-          rust-docs.broken = false;
-          unicode-data.check = false;
-          webauthn = {
-            broken = false;
-            jailbreak = true;
-            check = false;
-          };
-        };
+        packages = haskellProjectCommon.packagePins;
+        settings = haskellProjectCommon.settings;
       };
 
       # Narrow haskell-flake project for docker-mobility CI (cabal.project.mobility-docker).
@@ -170,67 +123,23 @@ in
           inputs.beckn-gateway.haskellFlakeProjectModules.output
         ];
         # cabal.project lists the full monorepo; cabal CI uses cabal.project.mobility-docker.
+        # REVIEW: never mkForce mobility locals into defaults.packages — dual registration
+        # breaks Nix source (docker-mobility run #15). Locals only in `packages` below.
         defaults.packages = lib.mkForce { };
         defaults.settings.defined = {
-          extraConfigureFlags =
-            (lib.optional (system == "aarch64-linux") "--ghc-options=-O1")
-            ++ (lib.optionals localBuild [
-              "--ghc-options=-O0"
-              "--ghc-options=-funfolding-use-threshold20"
-              "--ghc-options=-fno-cse"
-              "--ghc-options=-fmax-simplifier-iterations1"
-              "--ghc-options=-fno-specialise-aggressively"
-            ]);
+          inherit (haskellProjectCommon) extraConfigureFlags;
         };
         otherOverlays = [
           (import ./nix/mobility-docker-hackage-unbreak.nix { inherit pkgs; })
         ];
-        packages = mobilityDockerLocalPackages // {
-            streamly.source = "0.10.1";
-            unicode-data.source = "0.3.1";
-            zip-archive.source = inputs.zip-archive-hs;
-            namma-dsl.source = inputs.namma-dsl + /lib/namma-dsl;
-            json-logic-hs.source = inputs.json-logic-hs;
-            google-cloud-pubsub.source = inputs.google-cloud-haskell + /lib/google-cloud-pubsub;
-            google-cloud-common.source = inputs.google-cloud-haskell + /lib/google-cloud-common;
-          };
-        settings = {
-          namma-dsl.libraryProfiling = false;
-          location-updates.check = false;
-          singletons-th.jailbreak = true;
-          singletons-base = {
-            jailbreak = true;
-            check = false;
-          };
-          int-cast = {
-            broken = false;
-            jailbreak = true;
-            check = false;
-          };
+        packages = mobilityDockerLocalPackages // haskellProjectCommon.packagePins;
+        settings = haskellProjectCommon.settings // {
           wire-streams = {
             broken = false;
             jailbreak = true;
             check = false;
           };
           record-dot-preprocessor = {
-            broken = false;
-            jailbreak = true;
-            check = false;
-          };
-          streamly.jailbreak = true;
-          base32.jailbreak = true;
-          cryptostore.check = false;
-          cryptostore.jailbreak = true;
-          tls.check = false;
-          store.check = false;
-          conduit-extra.check = false;
-          zip-archive.check = false;
-          google-cloud-pubsub.check = false;
-          google-cloud-common.check = false;
-          unicode-data.jailbreak = true;
-          rust-docs.broken = false;
-          unicode-data.check = false;
-          webauthn = {
             broken = false;
             jailbreak = true;
             check = false;

@@ -204,6 +204,20 @@
       });
     };
 
+    mobility-docker-packages = {
+      enable = true;
+      name = "mobility-docker-packages";
+      description = "cabal.project.mobility-docker must match mobility-docker-haskell-packages.nix";
+      pass_filenames = false;
+      files = "(Backend/cabal\\.project\\.mobility-docker|Backend/nix/mobility-docker-haskell-packages\\.nix)$";
+      entry = lib.getExe (pkgs.writeShellApplication {
+        name = "mobility-docker-packages-check";
+        text = ''
+          exec ${./check-mobility-docker-packages.sh}
+        '';
+      });
+    };
+
     pre-push-build = {
       enable = true;
       name = "pre-push-build";
