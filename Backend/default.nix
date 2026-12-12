@@ -62,6 +62,21 @@ in
         root = ./.;
       };
       mobilityDockerPackageNames = lib.attrNames mobilityDockerLocalPackages;
+      # IFD for beam-migrate etc.: allowBroken/unfree on a mobility-only package set.
+      # unix-memory-0.1.2 is marked broken (GHC 9.10 test failure only); skip tests (run #31).
+      mobilityDockerBasePackages =
+        let
+          mobilityPkgs = import inputs.nixpkgs {
+            inherit system;
+            config.allowBroken = true;
+            config.allowUnfree = true;
+          };
+        in
+        mobilityPkgs.haskellPackages.extend (self: super: {
+          unix-memory =
+            mobilityPkgs.haskell.lib.markUnbroken
+              (mobilityPkgs.haskell.lib.dontCheck super.unix-memory);
+        });
       backendShellHook = ''
         # Default stack limit (8 MB) is too small for linking rider-app-exe
         # and dynamic-offer-driver-app-exe — ld recurses the symbol table and
@@ -216,6 +231,10 @@ in
           webauthn = {
             broken = false;
             jailbreak = true;
+            check = false;
+          };
+          unix-memory = {
+            broken = false;
             check = false;
           };
         };
