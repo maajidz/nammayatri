@@ -33,15 +33,8 @@ permissions:
 env:
   GHCR_IMAGE: ghcr.io/maajidz/xoxo-cabs-mobility
   IMAGE_TAG: ${{ github.sha }}
-  MOBILITY_CABAL_CACHE_FINGERPRINT: >-
-    ${{ hashFiles(
-      'flake.lock',
-      'Backend/cabal.project.mobility-docker',
-      'Backend/nix/mobility-docker-haskell-packages.nix',
-      'Backend/default.nix'
-    ) }}
-  MOBILITY_CABAL_CACHE_BUST: >-
-    ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.cache_bust || '0' }}
+  MOBILITY_CABAL_CACHE_FINGERPRINT: ${{ hashFiles('flake.lock', 'Backend/cabal.project.mobility-docker', 'Backend/nix/mobility-docker-haskell-packages.nix', 'Backend/default.nix') }}
+  MOBILITY_CABAL_CACHE_BUST: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.cache_bust || '0' }}
 
 jobs:
   preflight-nix:
