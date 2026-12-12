@@ -1,5 +1,5 @@
---- a/plugin/Compat.hs
-+++ b/plugin/Compat.hs
+--- a/plugin/Compat.hs	2001-09-09 01:46:40.000000000 +0000
++++ b/plugin/Compat.hs	2026-12-12 10:52:29.109584835 +0000
 @@ -40,8 +40,12 @@
  #if __GLASGOW_HASKELL__ < 810
  import HsSyn as Compat
@@ -13,7 +13,7 @@
  #if __GLASGOW_HASKELL__ < 808
  import System.IO.Unsafe as Compat (unsafePerformIO)
  import TcRnTypes
-@@ -64,9 +68,12 @@
+@@ -64,9 +68,15 @@
    -- different places. This class is intended to abstract over this.
    noL :: a -> b
  
@@ -24,10 +24,13 @@
 +#elif __GLASGOW_HASKELL__ >= 910
 +instance WithoutLoc a (GenLocated (EpAnn NameAnn) a) where
 +  noL = noLocA
++
++instance WithoutLoc a (GenLocated SrcSpanAnnA a) where
++  noL = noLocA
  #endif
  
  instance WithoutLoc a (Located a) where
-@@ -81,6 +88,12 @@
+@@ -81,6 +91,12 @@
  
  reLoc :: Located e -> Located e
  reLoc = id
@@ -40,7 +43,7 @@
  #endif
  
  ---------------------------------------------------------------------
-@@ -93,12 +106,18 @@
+@@ -93,12 +109,18 @@
    -- intended to abstract over this.
    noE :: a
  
@@ -60,7 +63,7 @@
  #endif
  
  #if __GLASGOW_HASKELL__ >= 810
-@@ -114,9 +133,12 @@
+@@ -114,9 +136,12 @@
    noE = XImportDeclPass noE NoSourceText True {- implicit -}
  
  instance WithoutExt GHC.Types.Basic.Origin where
@@ -75,7 +78,7 @@
  #endif
  #endif
  
-@@ -143,7 +165,7 @@
+@@ -143,7 +168,7 @@
  #endif
  realSrcLoc _ = Nothing
  
@@ -84,7 +87,7 @@
  hsLTyVarBndrToType :: (Anno (IdP (GhcPass p)) ~ SrcSpanAnn' (EpAnn NameAnn)) => LHsTyVarBndr flag (GhcPass p) -> LHsType (GhcPass p)
  hsLTyVarBndrToType x = noL $ HsTyVar noE NotPromoted $ noL $ hsLTyVarName x
  #elif __GLASGOW_HASKELL__ >= 900
-@@ -179,6 +201,12 @@
+@@ -179,6 +204,12 @@
  mkAppType expr typ = noL $ HsAppType noE expr (HsWC noE typ)
  mkTypeAnn expr typ = noL $ ExprWithTySig noE expr (HsWC noE (HsIB noE typ))
  
@@ -97,7 +100,7 @@
  #elif __GLASGOW_HASKELL__ >= 906
  
  -- GHC 9.6+
-@@ -205,11 +233,17 @@
+@@ -205,11 +236,17 @@
  mkFunTy a b = noL $ HsFunTy noE (HsUnrestrictedArrow NormalSyntax) a b
  newFunBind a b = FunBind noE (reLocA a) b []
  
@@ -116,14 +119,27 @@
  
  #else
  
-@@ -261,6 +295,23 @@
+@@ -232,6 +269,12 @@
+ compat_m_pats :: [Pat GhcPs] -> [Pat GhcPs]
+ compat_m_pats = id
+ 
++#elif __GLASGOW_HASKELL__ >= 910
++
++-- GHC 9.10+
++compat_m_pats :: [Pat GhcPs] -> [LPat GhcPs]
++compat_m_pats = map noLocA
++
+ #else
+ 
+ -- 8.10
+@@ -261,6 +304,23 @@
  qualifiedImplicitImport x = noL $ ImportDecl noE NoSourceText (noL x) Nothing NotBoot False
      QualifiedPost {- qualified -} True {- implicit -} Nothing Nothing
  
 +#elif __GLASGOW_HASKELL__ >= 910
 +
 +-- GHC 9.10+
-+qualifiedImplicitImport x = noL decl
++qualifiedImplicitImport x = noLocA decl
 +  where
 +    decl :: ImportDecl GhcPs
 +    decl =
@@ -140,7 +156,7 @@
  #elif __GLASGOW_HASKELL__ >= 906
  
  -- GHC 9.6+
-@@ -296,6 +347,8 @@
+@@ -296,6 +356,8 @@
      unused = error "never called"
  #elif __GLASGOW_HASKELL__ < 810
  freeTyVars = freeKiTyVarsAllVars . extractHsTyRdrTyVars
@@ -149,4 +165,3 @@
  #else
  freeTyVars = map reLoc . extractHsTyRdrTyVars
  #endif
-
