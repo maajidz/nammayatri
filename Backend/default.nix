@@ -76,6 +76,10 @@ in
           unix-memory =
             mobilityPkgs.haskell.lib.markUnbroken
               (mobilityPkgs.haskell.lib.dontCheck super.unix-memory);
+          # text-format-0.3.2.1 caps base <4.19; GHC 9.10 ships base 4.19+ (run #34 / XOX-6).
+          text-format =
+            mobilityPkgs.haskell.lib.markUnbroken
+              (mobilityPkgs.haskell.lib.doJailbreak super.text-format);
         });
       backendShellHook = ''
         # Default stack limit (8 MB) is too small for linking rider-app-exe
@@ -235,6 +239,11 @@ in
           };
           unix-memory = {
             broken = false;
+            check = false;
+          };
+          text-format = {
+            broken = false;
+            jailbreak = true;
             check = false;
           };
         };
