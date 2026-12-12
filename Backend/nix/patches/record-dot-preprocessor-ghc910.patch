@@ -40,7 +40,27 @@
  #endif
  
  ---------------------------------------------------------------------
-@@ -114,9 +127,12 @@
+@@ -93,12 +106,18 @@
+   -- intended to abstract over this.
+   noE :: a
+ 
+-#if __GLASGOW_HASKELL__ >= 902
++#if __GLASGOW_HASKELL__ >= 902 && __GLASGOW_HASKELL__ < 910
+ instance WithoutExt (EpAnn a) where
+   noE = EpAnnNotUsed
+ 
+ instance WithoutExt EpAnnComments where
+   noE = emptyComments
++#elif __GLASGOW_HASKELL__ >= 910
++instance NoAnn a => WithoutExt (EpAnn a) where
++  noE = noAnn
++
++instance WithoutExt EpAnnComments where
++  noE = emptyComments
+ #endif
+ 
+ #if __GLASGOW_HASKELL__ >= 810
+@@ -114,9 +133,12 @@
    noE = XImportDeclPass noE NoSourceText True {- implicit -}
  
  instance WithoutExt GHC.Types.Basic.Origin where
@@ -55,7 +75,7 @@
  #endif
  #endif
  
-@@ -143,7 +159,7 @@
+@@ -143,7 +165,7 @@
  #endif
  realSrcLoc _ = Nothing
  
@@ -64,7 +84,7 @@
  hsLTyVarBndrToType :: (Anno (IdP (GhcPass p)) ~ SrcSpanAnn' (EpAnn NameAnn)) => LHsTyVarBndr flag (GhcPass p) -> LHsType (GhcPass p)
  hsLTyVarBndrToType x = noL $ HsTyVar noE NotPromoted $ noL $ hsLTyVarName x
  #elif __GLASGOW_HASKELL__ >= 900
-@@ -179,6 +195,12 @@
+@@ -179,6 +201,12 @@
  mkAppType expr typ = noL $ HsAppType noE expr (HsWC noE typ)
  mkTypeAnn expr typ = noL $ ExprWithTySig noE expr (HsWC noE (HsIB noE typ))
  
@@ -77,7 +97,7 @@
  #elif __GLASGOW_HASKELL__ >= 906
  
  -- GHC 9.6+
-@@ -205,11 +227,17 @@
+@@ -205,11 +233,17 @@
  mkFunTy a b = noL $ HsFunTy noE (HsUnrestrictedArrow NormalSyntax) a b
  newFunBind a b = FunBind noE (reLocA a) b []
  
@@ -96,7 +116,21 @@
  
  #else
  
-@@ -296,6 +324,8 @@
+@@ -261,6 +295,13 @@
+ qualifiedImplicitImport x = noL $ ImportDecl noE NoSourceText (noL x) Nothing NotBoot False
+     QualifiedPost {- qualified -} True {- implicit -} Nothing Nothing
+ 
++#elif __GLASGOW_HASKELL__ >= 910
++
++-- GHC 9.10+
++qualifiedImplicitImport x =
++  noL $ ImportDecl @GhcPs noE (noL x) NoRawPkgQual NotBoot False
++    QualifiedPost Nothing Nothing
++
+ #elif __GLASGOW_HASKELL__ >= 906
+ 
+ -- GHC 9.6+
+@@ -296,6 +337,8 @@
      unused = error "never called"
  #elif __GLASGOW_HASKELL__ < 810
  freeTyVars = freeKiTyVarsAllVars . extractHsTyRdrTyVars
