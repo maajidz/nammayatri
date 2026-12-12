@@ -199,6 +199,8 @@ in
             jailbreak = true;
             check = false;
           };
+          # whatsapp-bot closure (shellFor IFD); marked broken in pinned nixpkgs.
+          int-cast.broken = false;
           streamly.jailbreak = true;
           base32.jailbreak = true;
           cryptostore.check = false;
