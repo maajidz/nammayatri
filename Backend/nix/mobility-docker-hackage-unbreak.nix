@@ -38,6 +38,7 @@ in
   kleene = unbreak "kleene" "0.1";
   # shellFor enables library profiling; prometheus deps need non-prof .p_o (runs #40/#46).
   prometheus-client = hl.disableLibraryProfiling super.prometheus-client;
+  prometheus-proc = hl.disableLibraryProfiling super.prometheus-proc;
   prometheus-metrics-ghc =
     hl.dontCheck (hl.disableLibraryProfiling super.prometheus-metrics-ghc);
   wai-middleware-prometheus = hl.disableLibraryProfiling super.wai-middleware-prometheus;
