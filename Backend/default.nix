@@ -62,13 +62,6 @@ in
         root = ./.;
       };
       mobilityDockerPackageNames = lib.attrNames mobilityDockerLocalPackages;
-      # shellFor IFD (whatsapp-bot / beam-migrate closure): pinned nixpkgs marks many
-      # Hackage deps broken; allowBroken for this project only (runs #22–#26 whack-a-mole).
-      mobilityDockerBasePackages = (import inputs.nixpkgs {
-        inherit system;
-        config.allowBroken = true;
-        config.allowUnfree = true;
-      }).haskellPackages;
       backendShellHook = ''
         # Default stack limit (8 MB) is too small for linking rider-app-exe
         # and dynamic-offer-driver-app-exe — ld recurses the symbol table and
