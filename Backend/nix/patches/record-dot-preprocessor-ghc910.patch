@@ -5,7 +5,7 @@
  #else
  import GHC.Hs as Compat
 +#if __GLASGOW_HASKELL__ >= 910
-+import GHC.Parser.Annotation (AnnContext, AnnParen, noAnn, reLoc)
++import GHC.Parser.Annotation (AnnParen, noAnn, reLoc)
 +#endif
  #endif
  #if __GLASGOW_HASKELL__ < 808
@@ -246,7 +246,7 @@
  
          -- A value of this data declaration will have this type.
 +#if __GLASGOW_HASKELL__ >= 910
-+        result = foldl (\x y -> noL $ HsAppTy noAnn x $ hsLTyVarBndrToType y) (noL $ HsTyVar noAnn GHC.NotPromoted (reLoc tyName)) $ hsq_explicit tcdTyVars
++        result = foldl (\x y -> noL $ HsAppTy noE x $ hsLTyVarBndrToType y) (noL $ HsTyVar noE GHC.NotPromoted (reLoc tyName)) $ hsq_explicit tcdTyVars
 +#else
          result = foldl (\x y -> noL $ HsAppTy noE (reLocA x) $ hsLTyVarBndrToType y) (noL $ HsTyVar noE GHC.NotPromoted tyName) $ hsq_explicit tcdTyVars
 +#endif
@@ -281,7 +281,7 @@
      -- Don't bracket here. The argument came in as a section so it's
      -- already enclosed in brackets.
 +#if __GLASGOW_HASKELL__ >= 910
-+    = setL o $ foldl1 (\x y -> noL $ OpApp noAnn x (mkVar var_dot) y)
++    = setL o $ foldl1 (\x y -> noL $ OpApp noE x (mkVar var_dot) y)
 +                      $ map (\sel -> mkVar var_getField `mkAppType` sel) $ reverse sels
 +#else
      = reLocA $ setL o $ foldl1 (\x y -> noL $ OpApp noE (reLocA x) (mkVar var_dot) (reLocA y))
@@ -295,7 +295,7 @@
  #endif
              | let sel = mkSelector lbl
 +#if __GLASGOW_HASKELL__ >= 910
-+            , let arg2 = if pun then noL $ HsVar noAnn (reLoc lbl) else arg
++            , let arg2 = if pun then noL $ HsVar noE (reLoc lbl) else arg
 +#else
              , let arg2 = if pun then noL $ HsVar noE (reLocA lbl) else arg
 +#endif
@@ -307,7 +307,7 @@
  mkSelector :: Located GHC.RdrName -> LHsType GhcPs
 +#if __GLASGOW_HASKELL__ >= 910
 +mkSelector (L o x) =
-+  L (noAnnSrcSpan o) (HsTyLit noAnn (HsStrTy GHC.NoSourceText $ GHC.occNameFS $ GHC.rdrNameOcc x))
++  L (noAnnSrcSpan o) (HsTyLit noE (HsStrTy GHC.NoSourceText $ GHC.occNameFS $ GHC.rdrNameOcc x))
 +#else
  mkSelector (L o x) = reLocA $ L o $ HsTyLit noE $ HsStrTy GHC.NoSourceText $ GHC.occNameFS $ GHC.rdrNameOcc x
 +#endif
@@ -332,9 +332,9 @@
  
  mkVar :: GHC.RdrName -> LHsExpr GhcPs
 +#if __GLASGOW_HASKELL__ >= 910
-+mkVar = noL . HsVar noAnn . noL
-+#else
  mkVar = noL . HsVar noE . noL
++#else
++mkVar = noL . HsVar noE . noL
 +#endif
  
  mkParen :: LHsExpr GhcPs -> LHsExpr GhcPs
@@ -342,9 +342,9 @@
  
  mkApp :: LHsExpr GhcPs -> LHsExpr GhcPs -> LHsExpr GhcPs
 +#if __GLASGOW_HASKELL__ >= 910
-+mkApp x y = noL $ HsApp noAnn x y
-+#else
  mkApp x y = noL $ HsApp noE x y
++#else
++mkApp x y = noL $ HsApp noE x y
 +#endif
  
 -#if __GLASGOW_HASKELL__ >= 902
@@ -381,7 +381,7 @@
            HsOpTy
 -#if __GLASGOW_HASKELL__ >= 904
 +#if __GLASGOW_HASKELL__ >= 910
-+            noAnn
++            noE
 +            GHC.NotPromoted -- TODO: Is this right?
 +#elif __GLASGOW_HASKELL__ >= 904
              EpAnnNotUsed
