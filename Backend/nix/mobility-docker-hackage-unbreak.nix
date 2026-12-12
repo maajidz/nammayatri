@@ -20,9 +20,10 @@ in
   record-dot-preprocessor =
     let
       ghc910Patch = ./patches/record-dot-preprocessor-ghc910.patch;
-    in hl.markUnbroken (hl.doJailbreak (super.callHackage "record-dot-preprocessor" "0.2.17" {
-      patches = [ ghc910Patch ];
-    }));
+      base = hl.markUnbroken (hl.doJailbreak (super.callHackage "record-dot-preprocessor" "0.2.17" { }));
+    in base.overrideAttrs (old: {
+      patches = (old.patches or []) ++ [ ghc910Patch ];
+    });
   # GHC 9.10 test failure only; library builds without tests (run #31).
   unix-memory =
     hl.markUnbroken (hl.dontCheck (hl.doJailbreak (super.callHackage "unix-memory" "0.1.2" { })));
