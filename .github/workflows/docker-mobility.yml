@@ -57,7 +57,7 @@ jobs:
       - name: Set up Magic Nix Cache
         uses: DeterminateSystems/magic-nix-cache-action@87b14cf437d03d37989d87f0fa5ce4f5dc1a330b
         with:
-          flakehub-token: ${{ secrets.FLAKEHUB_TOKEN }}
+          use-flakehub: false
 
       - name: Nix eval + package DB smoke
         env:
@@ -92,7 +92,7 @@ jobs:
       - name: Set up Magic Nix Cache
         uses: DeterminateSystems/magic-nix-cache-action@87b14cf437d03d37989d87f0fa5ce4f5dc1a330b
         with:
-          flakehub-token: ${{ secrets.FLAKEHUB_TOKEN }}
+          use-flakehub: false
 
       - name: Restore cabal dist-newstyle cache
         id: cabal-cache
@@ -149,7 +149,7 @@ jobs:
       - name: Set up Magic Nix Cache
         uses: DeterminateSystems/magic-nix-cache-action@87b14cf437d03d37989d87f0fa5ce4f5dc1a330b
         with:
-          flakehub-token: ${{ secrets.FLAKEHUB_TOKEN }}
+          use-flakehub: false
 
       - name: Restore cabal dist-newstyle cache
         id: cabal-cache
@@ -199,7 +199,7 @@ jobs:
       - name: Set up Magic Nix Cache
         uses: DeterminateSystems/magic-nix-cache-action@87b14cf437d03d37989d87f0fa5ce4f5dc1a330b
         with:
-          flakehub-token: ${{ secrets.FLAKEHUB_TOKEN }}
+          use-flakehub: false
 
       - name: Restore cabal dist-newstyle cache
         id: cabal-cache
@@ -245,7 +245,7 @@ jobs:
       - name: Set up Magic Nix Cache
         uses: DeterminateSystems/magic-nix-cache-action@87b14cf437d03d37989d87f0fa5ce4f5dc1a330b
         with:
-          flakehub-token: ${{ secrets.FLAKEHUB_TOKEN }}
+          use-flakehub: false
 
       - name: Restore cabal dist-newstyle cache
         id: cabal-cache
@@ -351,7 +351,7 @@ jobs:
       - name: Set up Magic Nix Cache
         uses: DeterminateSystems/magic-nix-cache-action@87b14cf437d03d37989d87f0fa5ce4f5dc1a330b
         with:
-          flakehub-token: ${{ secrets.FLAKEHUB_TOKEN }}
+          use-flakehub: false
 
       - name: Download staging directory
         uses: actions/download-artifact@v4

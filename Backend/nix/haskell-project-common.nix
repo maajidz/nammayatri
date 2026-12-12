@@ -56,5 +56,10 @@ in
       jailbreak = true;
       check = false;
     };
+    unix-memory = {
+      broken = false;
+      jailbreak = true;
+      check = false;
+    };
   };
 }
