@@ -1,6 +1,19 @@
---- a/plugin/Compat.hs	2026-12-12 09:52:20.682395532 +0000
-+++ b/plugin/Compat.hs	2026-12-12 09:52:20.694395450 +0000
-@@ -64,7 +64,7 @@
+--- a/plugin/Compat.hs
++++ b/plugin/Compat.hs
+@@ -40,8 +40,12 @@
+ #if __GLASGOW_HASKELL__ < 810
+ import HsSyn as Compat
+ #else
++#if __GLASGOW_HASKELL__ >= 910
++import GHC.Hs as Compat hiding (reLoc)
++#else
+ import GHC.Hs as Compat
+ #endif
++#endif
+ #if __GLASGOW_HASKELL__ < 808
+ import System.IO.Unsafe as Compat (unsafePerformIO)
+ import TcRnTypes
+@@ -64,9 +68,12 @@
    -- different places. This class is intended to abstract over this.
    noL :: a -> b
  
@@ -8,17 +21,41 @@
 +#if __GLASGOW_HASKELL__ >= 902 && __GLASGOW_HASKELL__ < 910
  instance WithoutLoc a (GenLocated (SrcAnn ann) a) where
    noL = reLocA . noLoc
++#elif __GLASGOW_HASKELL__ >= 910
++instance WithoutLoc a (GenLocated (EpAnn NameAnn) a) where
++  noL = noLocA
  #endif
-@@ -115,7 +115,7 @@
+ 
+ instance WithoutLoc a (Located a) where
+@@ -81,6 +88,12 @@
+ 
+ reLoc :: Located e -> Located e
+ reLoc = id
++#elif __GLASGOW_HASKELL__ >= 910
++reLoc :: Located e -> Located e
++reLoc = noLoc . unLoc
++
++reLocA :: Located e -> LIdP GhcPs
++reLocA = noLocA . unLoc
+ #endif
+ 
+ ---------------------------------------------------------------------
+@@ -114,9 +127,12 @@
+   noE = XImportDeclPass noE NoSourceText True {- implicit -}
  
  instance WithoutExt GHC.Types.Basic.Origin where
++#if __GLASGOW_HASKELL__ >= 910
++  noE = Generated OtherExpansion SkipPmc
++#elif __GLASGOW_HASKELL__ >= 908
++  noE = Generated SkipPmc
++#else
    noE = Generated
 -#if __GLASGOW_HASKELL__ >= 908
-+#if __GLASGOW_HASKELL__ >= 908 && __GLASGOW_HASKELL__ < 910
-           SkipPmc
+-          SkipPmc
  #endif
  #endif
-@@ -143,7 +143,7 @@
+ 
+@@ -143,7 +159,7 @@
  #endif
  realSrcLoc _ = Nothing
  
@@ -27,29 +64,45 @@
  hsLTyVarBndrToType :: (Anno (IdP (GhcPass p)) ~ SrcSpanAnn' (EpAnn NameAnn)) => LHsTyVarBndr flag (GhcPass p) -> LHsType (GhcPass p)
  hsLTyVarBndrToType x = noL $ HsTyVar noE NotPromoted $ noL $ hsLTyVarName x
  #elif __GLASGOW_HASKELL__ >= 900
-@@ -179,6 +179,12 @@
+@@ -179,6 +195,12 @@
  mkAppType expr typ = noL $ HsAppType noE expr (HsWC noE typ)
  mkTypeAnn expr typ = noL $ ExprWithTySig noE expr (HsWC noE (HsIB noE typ))
  
 +#elif __GLASGOW_HASKELL__ >= 910
 +
 +-- GHC 9.10+
-+mkAppType expr typ = noL $ HsAppType noSrcSpan expr (HsWC noE typ)
++mkAppType expr typ = noL $ HsAppType noAnn expr (HsWC noE typ)
 +mkTypeAnn expr typ = noL $ ExprWithTySig noE expr (hsTypeToHsSigWcType typ)
 +
  #elif __GLASGOW_HASKELL__ >= 906
  
  -- GHC 9.6+
-@@ -205,6 +211,12 @@
+@@ -205,11 +227,17 @@
  mkFunTy a b = noL $ HsFunTy noE (HsUnrestrictedArrow NormalSyntax) a b
  newFunBind a b = FunBind noE (reLocA a) b []
  
 +#elif __GLASGOW_HASKELL__ >= 910
 +
 +-- GHC 9.10+
-+mkFunTy a b = noL $ HsFunTy noE (HsUnrestrictedArrow NormalSyntax) a b
-+newFunBind a b = FunBind noE a b
++mkFunTy a b = noL $ HsFunTy noE (HsUnrestrictedArrow noAnn) a b
++newFunBind a b = FunBind noE (reLocA a) b
 +
  #elif __GLASGOW_HASKELL__ >= 906
  
  -- GHC 9.6+
+ mkFunTy a b = noL $ HsFunTy noE (HsUnrestrictedArrow $ L NoTokenLoc HsNormalTok) a b
+-newFunBind a = FunBind noE (reLocA a)
++newFunBind a b = FunBind noE (reLocA a) b
+ 
+ #else
+ 
+@@ -296,6 +324,8 @@
+     unused = error "never called"
+ #elif __GLASGOW_HASKELL__ < 810
+ freeTyVars = freeKiTyVarsAllVars . extractHsTyRdrTyVars
++#elif __GLASGOW_HASKELL__ >= 910
++freeTyVars ty = [ noLoc (unLoc x) | x <- extractHsTyRdrTyVars ty ]
+ #else
+ freeTyVars = map reLoc . extractHsTyRdrTyVars
+ #endif
+
