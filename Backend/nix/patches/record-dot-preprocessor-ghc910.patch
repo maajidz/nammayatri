@@ -129,7 +129,7 @@
 +    decl =
 +      ImportDecl
 +        noE
-+        (noL x)
++        (noLocA x)
 +        NoRawPkgQual
 +        NotBoot
 +        False
