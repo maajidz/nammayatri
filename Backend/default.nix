@@ -67,6 +67,7 @@ in
       mobilityDockerBasePackages = (import inputs.nixpkgs {
         inherit system;
         config.allowBroken = true;
+        config.allowUnfree = true;
       }).haskellPackages;
       backendShellHook = ''
         # Default stack limit (8 MB) is too small for linking rider-app-exe
