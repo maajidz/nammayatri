@@ -1,5 +1,5 @@
 --- a/plugin/Compat.hs	2001-09-09 01:46:40.000000000 +0000
-+++ b/plugin/Compat.hs	2026-12-12 10:52:29.109584835 +0000
++++ b/plugin/Compat.hs	2026-12-12 11:11:26.550092898 +0000
 @@ -40,8 +40,12 @@
  #if __GLASGOW_HASKELL__ < 810
  import HsSyn as Compat
@@ -43,7 +43,7 @@
  #endif
  
  ---------------------------------------------------------------------
-@@ -93,12 +109,18 @@
+@@ -93,12 +109,21 @@
    -- intended to abstract over this.
    noE :: a
  
@@ -60,10 +60,13 @@
 +
 +instance WithoutExt EpAnnComments where
 +  noE = emptyComments
++
++instance WithoutExt [AddEpAnn] where
++  noE = []
  #endif
  
  #if __GLASGOW_HASKELL__ >= 810
-@@ -114,9 +136,12 @@
+@@ -114,9 +139,12 @@
    noE = XImportDeclPass noE NoSourceText True {- implicit -}
  
  instance WithoutExt GHC.Types.Basic.Origin where
@@ -78,7 +81,7 @@
  #endif
  #endif
  
-@@ -143,7 +168,7 @@
+@@ -143,9 +171,13 @@
  #endif
  realSrcLoc _ = Nothing
  
@@ -86,8 +89,14 @@
 +#if __GLASGOW_HASKELL__ >= 902 && __GLASGOW_HASKELL__ < 910
  hsLTyVarBndrToType :: (Anno (IdP (GhcPass p)) ~ SrcSpanAnn' (EpAnn NameAnn)) => LHsTyVarBndr flag (GhcPass p) -> LHsType (GhcPass p)
  hsLTyVarBndrToType x = noL $ HsTyVar noE NotPromoted $ noL $ hsLTyVarName x
++#elif __GLASGOW_HASKELL__ >= 910
++hsLTyVarBndrToType :: LHsTyVarBndr flag (GhcPass p) -> LHsType (GhcPass p)
++hsLTyVarBndrToType x = noL $ HsTyVar noE NotPromoted (hsLTyVarName x)
++
  #elif __GLASGOW_HASKELL__ >= 900
-@@ -179,6 +204,12 @@
+ hsLTyVarBndrToType :: LHsTyVarBndr flag (GhcPass p) -> LHsType (GhcPass p)
+ hsLTyVarBndrToType x = noL $ HsTyVar noE NotPromoted $ noL $ hsLTyVarName x
+@@ -179,6 +211,12 @@
  mkAppType expr typ = noL $ HsAppType noE expr (HsWC noE typ)
  mkTypeAnn expr typ = noL $ ExprWithTySig noE expr (HsWC noE (HsIB noE typ))
  
@@ -95,12 +104,12 @@
 +
 +-- GHC 9.10+
 +mkAppType expr typ = noL $ HsAppType noAnn expr (HsWC noE typ)
-+mkTypeAnn expr typ = noL $ ExprWithTySig noE expr (hsTypeToHsSigWcType typ)
++mkTypeAnn expr typ = noL $ ExprWithTySig noAnn expr (hsTypeToHsSigWcType typ)
 +
  #elif __GLASGOW_HASKELL__ >= 906
  
  -- GHC 9.6+
-@@ -205,11 +236,17 @@
+@@ -205,11 +243,17 @@
  mkFunTy a b = noL $ HsFunTy noE (HsUnrestrictedArrow NormalSyntax) a b
  newFunBind a b = FunBind noE (reLocA a) b []
  
@@ -119,7 +128,7 @@
  
  #else
  
-@@ -232,6 +269,12 @@
+@@ -232,6 +276,12 @@
  compat_m_pats :: [Pat GhcPs] -> [Pat GhcPs]
  compat_m_pats = id
  
@@ -132,7 +141,7 @@
  #else
  
  -- 8.10
-@@ -261,6 +304,23 @@
+@@ -261,6 +311,23 @@
  qualifiedImplicitImport x = noL $ ImportDecl noE NoSourceText (noL x) Nothing NotBoot False
      QualifiedPost {- qualified -} True {- implicit -} Nothing Nothing
  
@@ -156,7 +165,7 @@
  #elif __GLASGOW_HASKELL__ >= 906
  
  -- GHC 9.6+
-@@ -296,6 +356,8 @@
+@@ -296,6 +363,8 @@
      unused = error "never called"
  #elif __GLASGOW_HASKELL__ < 810
  freeTyVars = freeKiTyVarsAllVars . extractHsTyRdrTyVars
