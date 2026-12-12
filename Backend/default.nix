@@ -57,6 +57,11 @@ in
         };
       };
       localBuild = builtins.getEnv "NIX_LOCAL_BUILD" != "";
+      mobilityDockerLocalPackages = import ./nix/mobility-docker-haskell-packages.nix {
+        inherit lib;
+        root = ./.;
+      };
+      mobilityDockerPackageNames = lib.attrNames mobilityDockerLocalPackages;
       backendShellHook = ''
         # Default stack limit (8 MB) is too small for linking rider-app-exe
         # and dynamic-offer-driver-app-exe — ld recurses the symbol table and
@@ -165,10 +170,7 @@ in
           inputs.beckn-gateway.haskellFlakeProjectModules.output
         ];
         # cabal.project lists the full monorepo; cabal CI uses cabal.project.mobility-docker.
-        # Replace auto-discovered defaults.packages to avoid conflicting `source` (run #15).
-        defaults.packages = lib.mkForce (
-          import ./nix/mobility-docker-haskell-packages.nix { inherit lib; root = ./.; }
-        );
+        defaults.packages = lib.mkForce { };
         defaults.settings.defined = {
           extraConfigureFlags =
             (lib.optional (system == "aarch64-linux") "--ghc-options=-O1")
@@ -180,7 +182,7 @@ in
               "--ghc-options=-fno-specialise-aggressively"
             ]);
         };
-        packages = {
+        packages = mobilityDockerLocalPackages // {
             streamly.source = "0.10.1";
             unicode-data.source = "0.3.1";
             zip-archive.source = inputs.zip-archive-hs;
@@ -330,7 +332,20 @@ in
         shellHook = backendShellHook;
       };
 
-      # Docker-mobility CI: slim shellFor (mobility-docker packages only), not default devShell.
-      devShells.mobility-cabal-ci = config.haskellProjects.mobility-docker.outputs.devShell;
+      # Docker-mobility CI: shellFor scoped to cabal.project.mobility-docker locals only.
+      # haskell-flake devShell uses local.toCurrentProject; with mkForce defaults.packages
+      # that filter can yield zero locals → empty GHC package DB (Cabal-7107, run #16).
+      devShells.mobility-cabal-ci =
+        let
+          hp = config.haskellProjects.mobility-docker.outputs.finalPackages;
+          md = config.haskellProjects.mobility-docker.devShell;
+        in
+        hp.shellFor {
+          packages = p: map (n: p.${n}) mobilityDockerPackageNames;
+          withHoogle = false;
+          doBenchmark = false;
+          nativeBuildInputs = md.mkShellArgs.nativeBuildInputs or [ ];
+          shellHook = (md.mkShellArgs.shellHook or "") + backendShellHook;
+        };
     };
 }
