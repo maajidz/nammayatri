@@ -12,8 +12,16 @@ in
   record-dot-preprocessor =
     let
       base = hl.markUnbroken (hl.doJailbreak (super.callHackage "record-dot-preprocessor" "0.2.17" { }));
+      # GHC 9.10: SrcAnn / SrcSpanAnn' removed from selective >=902 CPP paths (run #43).
+      ghc910Cpp = ''
+        sed -i \
+          -e '67s/#if __GLASGOW_HASKELL__ >= 902/#if __GLASGOW_HASKELL__ >= 902 \&\& __GLASGOW_HASKELL__ < 910/' \
+          -e '78s/#if __GLASGOW_HASKELL__ < 902/#if __GLASGOW_HASKELL__ < 902 || __GLASGOW_HASKELL__ >= 910/' \
+          -e '146s/#if __GLASGOW_HASKELL__ >= 902/#if __GLASGOW_HASKELL__ >= 902 \&\& __GLASGOW_HASKELL__ < 910/' \
+          plugin/Compat.hs
+      '';
     in base.overrideAttrs (old: {
-      patches = (old.patches or [ ]) ++ [ ./patches/record-dot-preprocessor-ghc910-compat.patch ];
+      postPatch = (old.postPatch or "") + ghc910Cpp;
     });
   # GHC 9.10 test failure only; library builds without tests (run #31).
   unix-memory =
