@@ -18,7 +18,7 @@ index 5659dff..2dfada4 100644
  runLogger :: Maybe FlowGUID -> R.LoggerRuntime -> Logger a -> IO a
  runLogger mbFlowGuid loggerRt = foldF (interpretLogger mbFlowGuid loggerRt)
 diff --git a/src/EulerHS/Logger/Runtime.hs b/src/EulerHS/Logger/Runtime.hs
-index ac0a589..8e15859 100644
+index ac0a589..466ade6 100644
 --- a/src/EulerHS/Logger/Runtime.hs
 +++ b/src/EulerHS/Logger/Runtime.hs
 @@ -1,4 +1,5 @@
@@ -27,11 +27,3 @@ index ac0a589..8e15859 100644
  {-# OPTIONS_GHC -Wno-incomplete-record-updates #-}
  
  module EulerHS.Logger.Runtime
-@@ -9,6 +10,7 @@ module EulerHS.Logger.Runtime
-     shouldLogRawSql,
-     shouldLogAPI,
-     incLogCounter,
-+    incCounter,
-     createCoreRuntime,
-     createVoidLoggerRuntime,
-     createMemoryLoggerRuntime,
