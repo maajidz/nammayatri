@@ -12,7 +12,7 @@ in
     ./nix/osrm.nix
     ./load-test
   ] ++ lib.optionals dbManagerEnabled [ ./nix/db-manager.nix ];
-  perSystem = { config, self', pkgs, lib, system, ... }:
+  perSystem = { config, self', pkgs, lib, system, inputs, ... }:
     let
       # Packages to exclude from CI builds (not needed for production deployment)
       ciExcludedPackages = [
@@ -62,6 +62,12 @@ in
         root = ./.;
       };
       mobilityDockerPackageNames = lib.attrNames mobilityDockerLocalPackages;
+      # shellFor IFD (whatsapp-bot / beam-migrate closure): pinned nixpkgs marks many
+      # Hackage deps broken; allowBroken for this project only (runs #22–#26 whack-a-mole).
+      mobilityDockerBasePackages = (import inputs.nixpkgs {
+        inherit system;
+        config.allowBroken = true;
+      }).haskellPackages;
       backendShellHook = ''
         # Default stack limit (8 MB) is too small for linking rider-app-exe
         # and dynamic-offer-driver-app-exe — ld recurses the symbol table and
@@ -166,6 +172,7 @@ in
       # shellFor scope excludes alchemist/sdk-event-pipeline/etc.; devShell tools drop HLS (run #7/#14).
       haskellProjects.mobility-docker = {
         projectRoot = ./.;
+        basePackages = mobilityDockerBasePackages;
         imports = [
           inputs.beckn-gateway.haskellFlakeProjectModules.output
         ];
@@ -182,9 +189,6 @@ in
               "--ghc-options=-fno-specialise-aggressively"
             ]);
         };
-        otherOverlays = [
-          (import ./nix/mobility-docker-hackage-unbreak.nix { inherit pkgs; })
-        ];
         packages = mobilityDockerLocalPackages // {
             streamly.source = "0.10.1";
             unicode-data.source = "0.3.1";
@@ -199,21 +203,6 @@ in
           location-updates.check = false;
           singletons-th.jailbreak = true;
           singletons-base = {
-            jailbreak = true;
-            check = false;
-          };
-          int-cast = {
-            broken = false;
-            jailbreak = true;
-            check = false;
-          };
-          wire-streams = {
-            broken = false;
-            jailbreak = true;
-            check = false;
-          };
-          record-dot-preprocessor = {
-            broken = false;
             jailbreak = true;
             check = false;
           };
