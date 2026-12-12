@@ -244,6 +244,11 @@ in
             jailbreak = true;
             check = false;
           };
+          kleene = {
+            broken = false;
+            jailbreak = true;
+            check = false;
+          };
         };
         devShell = {
           hoogle = false;
