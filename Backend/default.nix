@@ -62,16 +62,6 @@ in
         root = ./.;
       };
       mobilityDockerPackageNames = lib.attrNames mobilityDockerLocalPackages;
-      # Reuse flake pkgs.haskellPackages (crypton/cryptostore stack matches cabal-main-push).
-      # Extend only mobility-docker IFD outliers (runs #31/#34); avoid fresh nixpkgs import (#36 cryptostore).
-      mobilityDockerBasePackages = pkgs.haskellPackages.extend (self: super: {
-        unix-memory =
-          pkgs.haskell.lib.markUnbroken
-            (pkgs.haskell.lib.dontCheck super.unix-memory);
-        text-format =
-          pkgs.haskell.lib.markUnbroken
-            (pkgs.haskell.lib.doJailbreak super.text-format);
-      });
       backendShellHook = ''
         # Default stack limit (8 MB) is too small for linking rider-app-exe
         # and dynamic-offer-driver-app-exe — ld recurses the symbol table and
@@ -176,9 +166,11 @@ in
       # shellFor scope excludes alchemist/sdk-event-pipeline/etc.; devShell tools drop HLS (run #7/#14).
       haskellProjects.mobility-docker = {
         projectRoot = ./.;
-        basePackages = mobilityDockerBasePackages;
         imports = [
           inputs.beckn-gateway.haskellFlakeProjectModules.output
+        ];
+        otherOverlays = [
+          (import ./nix/mobility-docker-hackage-unbreak.nix { inherit pkgs; })
         ];
         # cabal.project lists the full monorepo; cabal CI uses cabal.project.mobility-docker.
         defaults.packages = lib.mkForce { };
@@ -224,6 +216,21 @@ in
           rust-docs.broken = false;
           unicode-data.check = false;
           webauthn = {
+            broken = false;
+            jailbreak = true;
+            check = false;
+          };
+          int-cast = {
+            broken = false;
+            jailbreak = true;
+            check = false;
+          };
+          wire-streams = {
+            broken = false;
+            jailbreak = true;
+            check = false;
+          };
+          record-dot-preprocessor = {
             broken = false;
             jailbreak = true;
             check = false;
