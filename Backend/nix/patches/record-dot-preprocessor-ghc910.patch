@@ -1,5 +1,5 @@
---- a/plugin/Compat.hs	2001-09-09 01:46:40.000000000 +0000
-+++ b/plugin/Compat.hs	2026-12-12 12:03:11.949413442 +0000
+--- a/plugin/Compat.hs
++++ b/plugin/Compat.hs
 @@ -41,6 +41,9 @@
  import HsSyn as Compat
  #else
@@ -168,9 +168,33 @@
  #else
  freeTyVars = map reLoc . extractHsTyRdrTyVars
  #endif
---- a/plugin/RecordDotPreprocessor.hs	2001-09-09 01:46:40.000000000 +0000
-+++ b/plugin/RecordDotPreprocessor.hs	2026-12-12 12:03:15.517381800 +0000
-@@ -206,7 +206,11 @@
+--- a/plugin/RecordDotPreprocessor.hs
++++ b/plugin/RecordDotPreprocessor.hs
+@@ -31,6 +31,9 @@
+ import qualified GHC.Plugins as GHC
+ import GHC.Types.SrcLoc
+ #endif
++#if __GLASGOW_HASKELL__ >= 910
++import GHC.Parser.Annotation (getLocA, noAnn, noAnnSrcSpan)
++#endif
+ #if __GLASGOW_HASKELL__ >= 906
+ import qualified Data.List.NonEmpty as NE
+ #endif
+@@ -64,8 +67,13 @@
+ ---------------------------------------------------------------------
+ -- PLUGIN GUTS
+ 
++#if __GLASGOW_HASKELL__ >= 910
++setL :: SrcSpan -> LHsExpr GhcPs -> LHsExpr GhcPs
++setL sp (L _ x) = L (noAnnSrcSpan sp) x
++#else
+ setL :: SrcSpan -> GenLocated SrcSpan e -> GenLocated SrcSpan e
+ setL l (L _ x) = L l x
++#endif
+ 
+ mod_records :: GHC.ModuleName
+ mod_records = GHC.mkModuleName "GHC.Records.Extra"
+@@ -206,7 +214,11 @@
          defVars vars = [v | L _ v <- hsLTyVarLocNames vars]
  
          -- A value of this data declaration will have this type.
@@ -182,7 +206,7 @@
          tyName = case (tcdLName, modName) of
              (L l (GHC.Unqual name), Just modName') -> L l (GHC.Qual modName' name)
              _ -> tcdLName
-@@ -222,7 +226,9 @@
+@@ -222,7 +234,9 @@
                  not $ isLHsForAllTy ty,
                  name <- cd_fld_names
          ]
@@ -193,7 +217,33 @@
      ConDeclGADT {con_g_args = RecConGADT (L _ args) _, con_res_ty, con_names} ->
  #elif __GLASGOW_HASKELL__ >= 901
      ConDeclGADT {con_g_args = RecConGADT (L _ args), con_res_ty, con_names} ->
-@@ -364,12 +370,18 @@
+@@ -312,7 +326,12 @@
+ onExp x = descend onExp x
+ 
+ mkSelector :: Located GHC.RdrName -> LHsType GhcPs
++#if __GLASGOW_HASKELL__ >= 910
++mkSelector (L o x) =
++  L (noAnnSrcSpan o) (HsTyLit noAnn (HsStrTy GHC.NoSourceText $ GHC.occNameFS $ GHC.rdrNameOcc x))
++#else
+ mkSelector (L o x) = reLocA $ L o $ HsTyLit noE $ HsStrTy GHC.NoSourceText $ GHC.occNameFS $ GHC.rdrNameOcc x
++#endif
+ 
+ getSelector :: LHsExpr GhcPs -> Maybe (LHsType GhcPs)
+ getSelector (L _ (HsVar _ (reLoc -> L o sym)))
+@@ -347,7 +366,12 @@
+ -- | Lens on: [r]{f1=x1}{f2=x2}
+ getRec :: LHsExpr GhcPs -> (LHsExpr GhcPs -> LHsExpr GhcPs, LHsExpr GhcPs)
+ -- important to copy the location back over, since we check the whitespace hasn't changed
++#if __GLASGOW_HASKELL__ >= 910
++getRec (L l r@RecordUpd{}) =
++  first (\c x -> L l r{rupd_expr = setL (getLocA $ rupd_expr r) $ c x}) $ getRec $ rupd_expr r
++#else
+ getRec (L l r@RecordUpd{}) = first (\c x -> L l r{rupd_expr=reLocA $ setL (getLoc $ reLoc $ rupd_expr r) $ reLoc $ c x }) $ getRec $ rupd_expr r
++#endif
+ getRec x = (id, x)
+ 
+ -- | Is it equal to: .
+@@ -364,12 +388,18 @@
  mkApp :: LHsExpr GhcPs -> LHsExpr GhcPs -> LHsExpr GhcPs
  mkApp x y = noL $ HsApp noE x y
  
@@ -213,7 +263,7 @@
  #else
  adjacent :: Located a -> Located b -> Bool
  adjacentBy :: Int -> Located a -> Located b -> Bool
-@@ -409,7 +421,10 @@
+@@ -409,7 +439,10 @@
          eqQual :: HsType GhcPs
          eqQual =
            HsOpTy
