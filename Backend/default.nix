@@ -184,9 +184,11 @@ in
         };
         # shellFor IFD (whatsapp-bot → int-cast): pin + overlay; settings alone missed #20.
         otherOverlays = [
-          (self: super: {
-            int-cast = super.haskell.lib.markUnbroken (super.haskell.lib.doJailbreak super.int-cast);
-          })
+          (self: super:
+            let hl = pkgs.haskell.lib;
+            in {
+              int-cast = hl.markUnbroken (hl.doJailbreak (super.callHackage "int-cast" "0.2.0.0" { }));
+            })
         ];
         packages = mobilityDockerLocalPackages // {
             int-cast.source = "0.2.0.0";
@@ -206,8 +208,11 @@ in
             jailbreak = true;
             check = false;
           };
-          # whatsapp-bot closure (shellFor IFD); marked broken in pinned nixpkgs.
-          int-cast.broken = false;
+          int-cast = {
+            broken = false;
+            jailbreak = true;
+            check = false;
+          };
           streamly.jailbreak = true;
           base32.jailbreak = true;
           cryptostore.check = false;
