@@ -182,7 +182,14 @@ in
               "--ghc-options=-fno-specialise-aggressively"
             ]);
         };
+        # shellFor IFD (whatsapp-bot → int-cast): pin + overlay; settings alone missed #20.
+        otherOverlays = [
+          (self: super: {
+            int-cast = super.haskell.lib.markUnbroken (super.haskell.lib.doJailbreak super.int-cast);
+          })
+        ];
         packages = mobilityDockerLocalPackages // {
+            int-cast.source = "0.2.0.0";
             streamly.source = "0.10.1";
             unicode-data.source = "0.3.1";
             zip-archive.source = inputs.zip-archive-hs;
