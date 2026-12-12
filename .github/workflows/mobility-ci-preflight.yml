@@ -8,6 +8,14 @@ on:
       - flake.lock
       - .github/workflows/docker-mobility.yml
       - .github/workflows/mobility-ci-preflight.yml
+  push:
+    branches:
+      - "cursor/**"
+    paths:
+      - Backend/**
+      - flake.lock
+      - .github/workflows/docker-mobility.yml
+      - .github/workflows/mobility-ci-preflight.yml
   workflow_dispatch:
 
 permissions:
