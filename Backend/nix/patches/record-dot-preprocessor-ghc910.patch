@@ -175,7 +175,7 @@
  import GHC.Types.SrcLoc
  #endif
 +#if __GLASGOW_HASKELL__ >= 910
-+import GHC.Parser.Annotation (getLocA, noAnn, noAnnSrcSpan, reLoc, NoAnnSortKey)
++import GHC.Parser.Annotation (getLocA, noAnn, noAnnSrcSpan, reLoc, AnnSortKey (NoAnnSortKey))
 +#endif
  #if __GLASGOW_HASKELL__ >= 906
  import qualified Data.List.NonEmpty as NE
@@ -200,7 +200,7 @@
  instanceTemplate selector record field = ClsInstD noE $ ClsInstDecl
 -#if __GLASGOW_HASKELL__ >= 902
 +#if __GLASGOW_HASKELL__ >= 910
-+      (noE, mempty) (hsTypeToHsSigType typ)
++      (Nothing, [], NoAnnSortKey) (hsTypeToHsSigType typ)
 +#elif __GLASGOW_HASKELL__ >= 902
        (noE, mempty) (hsTypeToHsSigType $ reLocA typ)
  #else
