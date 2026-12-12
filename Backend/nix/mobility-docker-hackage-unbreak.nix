@@ -59,4 +59,23 @@ in
     in super.sequelize.overrideAttrs (old: {
       postPatch = (old.postPatch or "") + fixAmbiguousShow;
     });
+  # GHC 9.10 + RecordDotPreprocessor: Logger TypeOperators + export incCounter (run #91).
+  euler-hs =
+    let
+      patch = ''
+        substituteInPlace src/EulerHS/Logger/Runtime.hs \
+          --replace '{-# OPTIONS_GHC -Wno-incomplete-record-updates #-}' \
+          '{-# LANGUAGE TypeOperators #-}\n{-# OPTIONS_GHC -Wno-incomplete-record-updates #-}'
+        substituteInPlace src/EulerHS/Logger/Runtime.hs \
+          --replace 'incLogCounter,' 'incLogCounter,\n    incCounter,'
+        substituteInPlace src/EulerHS/Logger/Interpreter.hs \
+          --replace '{-# LANGUAGE BangPatterns #-}' \
+          '{-# LANGUAGE BangPatterns #-}\n{-# LANGUAGE TypeOperators #-}'
+        substituteInPlace src/EulerHS/Logger/Interpreter.hs \
+          --replace 'scHandle.incCounter msgLogLevel' \
+          'R.incCounter scHandle msgLogLevel'
+      '';
+    in super.euler-hs.overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + patch;
+    });
 }
