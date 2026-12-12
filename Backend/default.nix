@@ -164,6 +164,11 @@ in
         imports = [
           inputs.beckn-gateway.haskellFlakeProjectModules.output
         ];
+        # cabal.project lists the full monorepo; cabal CI uses cabal.project.mobility-docker.
+        # Replace auto-discovered defaults.packages to avoid conflicting `source` (run #15).
+        defaults.packages = lib.mkForce (
+          import ./nix/mobility-docker-haskell-packages.nix { inherit lib; root = ./.; }
+        );
         defaults.settings.defined = {
           extraConfigureFlags =
             (lib.optional (system == "aarch64-linux") "--ghc-options=-O1")
@@ -175,9 +180,7 @@ in
               "--ghc-options=-fno-specialise-aggressively"
             ]);
         };
-        packages =
-          (import ./nix/mobility-docker-haskell-packages.nix { inherit lib; root = ./.; })
-          // {
+        packages = {
             streamly.source = "0.10.1";
             unicode-data.source = "0.3.1";
             zip-archive.source = inputs.zip-archive-hs;
