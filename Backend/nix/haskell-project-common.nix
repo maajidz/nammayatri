@@ -76,5 +76,6 @@ in
       check = false;
       libraryProfiling = false;
     };
+    wai-middleware-prometheus.libraryProfiling = false;
   };
 }
