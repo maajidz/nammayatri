@@ -1,0 +1,33 @@
+--- a/plugin/Compat.hs
++++ b/plugin/Compat.hs
+@@ -64,7 +64,7 @@
+   -- different places. This class is intended to abstract over this.
+   noL :: a -> b
+ 
+-#if __GLASGOW_HASKELL__ >= 902
++#if __GLASGOW_HASKELL__ >= 902 && __GLASGOW_HASKELL__ < 910
+ instance WithoutLoc a (GenLocated (SrcAnn ann) a) where
+   noL = reLocA . noLoc
+ #endif
+@@ -143,7 +143,7 @@
+ #endif
+ realSrcLoc _ = Nothing
+ 
+-#if __GLASGOW_HASKELL__ >= 902
++#if __GLASGOW_HASKELL__ >= 902 && __GLASGOW_HASKELL__ < 910
+ hsLTyVarBndrToType :: (Anno (IdP (GhcPass p)) ~ SrcSpanAnn' (EpAnn NameAnn)) => LHsTyVarBndr flag (GhcPass p) -> LHsType (GhcPass p)
+ hsLTyVarBndrToType x = noL $ HsTyVar noE NotPromoted $ noL $ hsLTyVarName x
+ #elif __GLASGOW_HASKELL__ >= 900
+@@ -205,6 +205,12 @@
+ mkFunTy a b = noL $ HsFunTy noE (HsUnrestrictedArrow NormalSyntax) a b
+ newFunBind a b = FunBind noE (reLocA a) b []
+ 
++#elif __GLASGOW_HASKELL__ >= 910
++
++-- GHC 9.10+
++mkFunTy a b = noL $ HsFunTy noE a b
++newFunBind a b = FunBind noE a b WpHole []
++
+ #elif __GLASGOW_HASKELL__ >= 906
+ 
+ -- GHC 9.6+
