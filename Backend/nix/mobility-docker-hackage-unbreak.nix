@@ -12,4 +12,5 @@ in
   record-dot-preprocessor = unbreak "record-dot-preprocessor" "0.2.17";
   unix-memory = unbreak "unix-memory" "0.1.2";
   text-format = unbreak "text-format" "0.3.2.1";
+  kleene = unbreak "kleene" "0.1";
 }
