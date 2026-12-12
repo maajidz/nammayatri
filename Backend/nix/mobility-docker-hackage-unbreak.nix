@@ -1,8 +1,16 @@
 # Re-pin broken Hackage packages for mobility-docker shellFor IFD (beam-migrate / rider-app closure).
-{ pkgs }:
+{ pkgs, lib }:
 self: super:
 let
   hl = pkgs.haskell.lib;
+  # shellFor/jailbreak can pass -fuse_crypton without crypton-* in the configure package-db (run #47).
+  cryptostoreNoCrypton =
+    drv:
+    hl.dontCheck (hl.doJailbreak (drv.overrideCabal (cabal: {
+      configureFlags =
+        lib.filter (f: f != "-fuse_crypton" && f != "+use_crypton") (cabal.configureFlags or [])
+        ++ [ "-f-use_crypton" ];
+    })));
   unbreak = name: ver:
     hl.markUnbroken (hl.doJailbreak (super.callHackage name ver { }));
 in
@@ -31,4 +39,5 @@ in
   # shellFor enables library profiling; metrics-ghc .p_o needs prof prometheus-client (run #40).
   prometheus-metrics-ghc =
     hl.dontCheck (hl.disableLibraryProfiling super.prometheus-metrics-ghc);
+  cryptostore = cryptostoreNoCrypton super.cryptostore;
 }

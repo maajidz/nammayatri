@@ -170,7 +170,7 @@ in
           inputs.beckn-gateway.haskellFlakeProjectModules.output
         ];
         otherOverlays = [
-          (import ./nix/mobility-docker-hackage-unbreak.nix { inherit pkgs; })
+          (import ./nix/mobility-docker-hackage-unbreak.nix { inherit pkgs lib; })
         ];
         # cabal.project lists the full monorepo; cabal CI uses cabal.project.mobility-docker.
         defaults.packages = lib.mkForce { };
@@ -204,8 +204,10 @@ in
           };
           streamly.jailbreak = true;
           base32.jailbreak = true;
-          cryptostore.check = false;
-          cryptostore.jailbreak = true;
+          cryptostore = {
+            check = false;
+            jailbreak = true;
+          };
           tls.check = false;
           store.check = false;
           conduit-extra.check = false;
