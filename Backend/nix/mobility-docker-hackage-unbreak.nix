@@ -35,7 +35,20 @@ in
   prometheus-metrics-ghc =
     hl.dontCheck (hl.disableLibraryProfiling super.prometheus-metrics-ghc);
   wai-middleware-prometheus = hl.disableLibraryProfiling super.wai-middleware-prometheus;
-  cryptostore = cryptostoreNoCrypton super.cryptostore;
+  # PKCS12.recover must return crypton-x509 creds for Network.TLS (euler HttpAPI GHC-83865, run 49135594899).
+  cryptostore =
+    let
+      base = cryptostoreNoCrypton super.cryptostore;
+      swapX509Cabal = ''
+        substituteInPlace cryptostore.cabal \
+          --replace ', x509-validation' ', crypton-x509-validation' \
+          --replace ', x509 >=' ', crypton-x509 >=' \
+          --replace ', x509' ', crypton-x509'
+      '';
+    in
+    base.overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + swapX509Cabal;
+    });
   # jwt links x509 + crypton-x509; PEM readers return crypton PubKey (run #87 / GHC 9.10 shard).
   jwt =
     let
