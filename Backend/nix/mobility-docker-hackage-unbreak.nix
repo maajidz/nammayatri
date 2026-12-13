@@ -59,7 +59,7 @@ in
     in super.sequelize.overrideAttrs (old: {
       postPatch = (old.postPatch or "") + fixAmbiguousShow;
     });
-  # GHC 9.10 + RecordDotPreprocessor: Logger TypeOperators + export incCounter (run #91+).
+  # GHC 9.10 + RecordDotPreprocessor: Logger TypeOperators + incCounter field selector (run #91+).
   euler-hs =
     let
       loggerGhc910Patch = ./patches/euler-hs-logger-ghc910.patch;
