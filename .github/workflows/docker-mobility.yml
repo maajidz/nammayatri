@@ -73,7 +73,15 @@ jobs:
             cabal build --project-file=cabal.project.mobility-docker --disable-tests \
               rider-app-drainer:exe:rider-app-drainer-exe \
               dynamic-offer-driver-drainer:exe:dynamic-offer-driver-drainer-exe
-          '
+          ' 2>&1 | tee /tmp/mobility-shard1.log
+
+      - name: Upload shard log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobility-shard1-${{ github.run_id }}
+          path: /tmp/mobility-shard1.log
+          retention-days: 7
 
       - name: Save cabal dist-newstyle cache
         if: always()
