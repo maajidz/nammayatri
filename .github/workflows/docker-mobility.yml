@@ -126,12 +126,22 @@ jobs:
         if: failure()
         run: |
           drv=$(grep -oE "/nix/store/[a-z0-9]+-euler-hs-3.0.0.drv" /tmp/mobility-shard1.log | tail -1 || true)
-          if [ -n "$drv" ]; then
-            {
-              echo "=== nix log ${drv} (last 500 lines) ==="
-              nix log "$drv" 2>&1 | tail -500
-            } >> /tmp/mobility-shard1.log || true
+          if [ -z "$drv" ]; then
+            echo "No euler-hs-3.0.0.drv found in mobility-shard1.log"
+            exit 1
           fi
+          logtmp=$(mktemp)
+          nix log "$drv" 2>&1 | tail -n 5000 > "$logtmp"
+          if [ ! -s "$logtmp" ]; then
+            echo "nix log ${drv} produced empty output"
+            rm -f "$logtmp"
+            exit 1
+          fi
+          {
+            echo "=== nix log ${drv} (tail -n 5000) ==="
+            cat "$logtmp"
+          } >> /tmp/mobility-shard1.log
+          rm -f "$logtmp"
 
       - name: Upload shard log on failure
         if: failure()
