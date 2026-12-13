@@ -51,6 +51,15 @@ jobs:
           restore-keys: |
             mobility-cabal-${{ runner.os }}-
 
+      - name: Realise mobility-cabal-ci shell (IFD, verbose)
+        env:
+          NIX_CONFIG: max-call-depth = 1000000
+        run: |
+          set -o pipefail
+          : > /tmp/mobility-shard1.log
+          nix develop .#mobility-cabal-ci --accept-flake-config -c true 2>&1 | tee -a /tmp/mobility-shard1.log
+          exit "${PIPESTATUS[0]}"
+
       - name: Cabal shard — dependencies and drainers
         env:
           NIX_CONFIG: max-call-depth = 1000000
@@ -73,11 +82,11 @@ jobs:
             cabal build --project-file=cabal.project.mobility-docker --disable-tests \
               rider-app-drainer:exe:rider-app-drainer-exe \
               dynamic-offer-driver-drainer:exe:dynamic-offer-driver-drainer-exe
-          ' 2>&1 | tee /tmp/mobility-shard1.log
+          ' 2>&1 | tee -a /tmp/mobility-shard1.log
           exit "${PIPESTATUS[0]}"
 
       - name: Append euler-hs nix build log
-        if: failure()
+        if: failure() || cancelled()
         run: |
           drv=$(grep -oE "/nix/store/[a-z0-9]+-euler-hs-3.0.0.drv" /tmp/mobility-shard1.log | tail -1 || true)
           if [ -z "$drv" ]; then
@@ -98,7 +107,7 @@ jobs:
           rm -f "$logtmp"
 
       - name: Upload shard log on failure
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: mobility-shard1-${{ github.run_id }}
