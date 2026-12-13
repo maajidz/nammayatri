@@ -1,5 +1,5 @@
 diff --git a/src/EulerHS/Logger/Interpreter.hs b/src/EulerHS/Logger/Interpreter.hs
-index 5659dff..2dfada4 100644
+index 5659dff..c4a8e12 100644
 --- a/src/EulerHS/Logger/Interpreter.hs
 +++ b/src/EulerHS/Logger/Interpreter.hs
 @@ -1,4 +1,5 @@
@@ -8,12 +8,20 @@ index 5659dff..2dfada4 100644
  
  module EulerHS.Logger.Interpreter
    ( -- * Core Logger Interpreter
-@@ -55,7 +56,7 @@ interpretLogger
+@@ -13,6 +14,7 @@ import qualified Data.Text as T
+ import qualified Data.Text.Encoding as T
+ import EulerHS.Common (FlowGUID)
+ import EulerHS.Logger.Language (Logger, LoggerMethod (LogMessage))
++import EulerHS.Logger.Runtime (incCounter)
+ import qualified EulerHS.Logger.Runtime as R
+ import qualified EulerHS.Logger.TinyLogger as Impl
+ import qualified EulerHS.Logger.Types as T
+@@ -55,7 +57,7 @@ interpretLogger
            Impl.sendPendingMsg flowFormatter handle $ T.convertToPendingMsg mbFlowGuid msgLogLevel msgNum x versionMessage
            case severityCounterHandle of
              Nothing -> pure ()
 -            Just scHandle -> scHandle.incCounter msgLogLevel
-+            Just scHandle -> R.incCounter scHandle msgLogLevel
++            Just scHandle -> incCounter scHandle msgLogLevel
  
  runLogger :: Maybe FlowGUID -> R.LoggerRuntime -> Logger a -> IO a
  runLogger mbFlowGuid loggerRt = foldF (interpretLogger mbFlowGuid loggerRt)
