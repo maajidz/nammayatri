@@ -74,17 +74,18 @@ jobs:
               rider-app-drainer:exe:rider-app-drainer-exe \
               dynamic-offer-driver-drainer:exe:dynamic-offer-driver-drainer-exe
           ' 2>&1 | tee /tmp/mobility-shard1.log
-          ec=${PIPESTATUS[0]}
-          if [ "$ec" -ne 0 ]; then
-            euler_drv=$(grep -oE "/nix/store/[a-z0-9]+-euler-hs-3.0.0.drv" /tmp/mobility-shard1.log | tail -1 || true)
-            if [ -n "$euler_drv" ]; then
-              {
-                echo "=== nix log ${euler_drv} (last 400 lines) ==="
-                nix log "$euler_drv" 2>&1 | tail -400
-              } >> /tmp/mobility-shard1.log || true
-            fi
+          exit "${PIPESTATUS[0]}"
+
+      - name: Append euler-hs nix build log
+        if: failure()
+        run: |
+          drv=$(grep -oE "/nix/store/[a-z0-9]+-euler-hs-3.0.0.drv" /tmp/mobility-shard1.log | tail -1 || true)
+          if [ -n "$drv" ]; then
+            {
+              echo "=== nix log ${drv} (last 500 lines) ==="
+              nix log "$drv" 2>&1 | tail -500
+            } >> /tmp/mobility-shard1.log || true
           fi
-          exit "$ec"
 
       - name: Upload shard log on failure
         if: failure()
