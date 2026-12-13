@@ -64,12 +64,7 @@ in
     let
       loggerGhc910Patch = ./patches/euler-hs-logger-ghc910.patch;
     in
-    pkgs.haskell.lib.overrideCabal (
-      super.euler-hs.overrideAttrs (old: {
-        patches = (old.patches or []) ++ [ loggerGhc910Patch ];
-      })
-    ) (cabal: {
-      # GHC 9.10 RecordDot / type-equality warnings in long IFD tails.
-      ghcOptions = (cabal.ghcOptions or [ ]) ++ [ "-Wno-type-equality-requires-operators" ];
+    super.euler-hs.overrideAttrs (old: {
+      patches = (old.patches or []) ++ [ loggerGhc910Patch ];
     });
 }
