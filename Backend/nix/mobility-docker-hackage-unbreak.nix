@@ -3,13 +3,12 @@
 self: super:
 let
   hl = pkgs.haskell.lib;
-  # shellFor/jailbreak can pass -fuse_crypton without crypton-* in the configure package-db (run #47).
-  cryptostoreNoCrypton =
+  cryptostoreCrypton =
     drv:
     hl.dontCheck (hl.overrideCabal (hl.doJailbreak drv) (cabal: {
       configureFlags =
         lib.filter (f: f != "-fuse_crypton" && f != "+use_crypton") (cabal.configureFlags or [])
-        ++ [ "-f-use_crypton" ];
+        ++ [ "+use_crypton" ];
     }));
   unbreak = name: ver:
     hl.markUnbroken (hl.doJailbreak (super.callHackage name ver { }));
@@ -35,19 +34,14 @@ in
   prometheus-metrics-ghc =
     hl.dontCheck (hl.disableLibraryProfiling super.prometheus-metrics-ghc);
   wai-middleware-prometheus = hl.disableLibraryProfiling super.wai-middleware-prometheus;
-  # PKCS12.recover must return crypton-x509 creds for Network.TLS (euler HttpAPI GHC-83865, run 49135594899).
+  # PKCS12.recover must use crypton-x509 (euler HttpAPI.hs:187 GHC-83865; run 49135594899 / Mac 30639763ad).
   cryptostore =
     let
-      base = cryptostoreNoCrypton super.cryptostore;
-      swapX509Cabal = ''
-        substituteInPlace cryptostore.cabal \
-          --replace ', x509-validation' ', crypton-x509-validation' \
-          --replace ', x509 >=' ', crypton-x509 >=' \
-          --replace ', x509' ', crypton-x509'
-      '';
+      cryptonPatch = ./patches/cryptostore-crypton-x509.cabal.patch;
+      base = cryptostoreCrypton super.cryptostore;
     in
     base.overrideAttrs (old: {
-      postPatch = (old.postPatch or "") + swapX509Cabal;
+      patches = (old.patches or [ ]) ++ [ cryptonPatch ];
     });
   # jwt links x509 + crypton-x509; PEM readers return crypton PubKey (run #87 / GHC 9.10 shard).
   jwt =
@@ -76,8 +70,16 @@ in
   euler-hs =
     let
       loggerGhc910Patch = ./patches/euler-hs-logger-ghc910.patch;
+      withoutLegacyX509 = cabal:
+        {
+          configureFlags =
+            (cabal.configureFlags or [ ])
+            ++ [
+              "--constraint=x509 -any"
+            ];
+        };
     in
-    super.euler-hs.overrideAttrs (old: {
-      patches = (old.patches or []) ++ [ loggerGhc910Patch ];
-    });
+    hl.overrideCabal (super.euler-hs.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [ loggerGhc910Patch ];
+    })) withoutLegacyX509;
 }
