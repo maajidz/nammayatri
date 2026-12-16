@@ -37,11 +37,16 @@ in
   # PKCS12.recover must use crypton-x509 (euler HttpAPI.hs:187 GHC-83865; run 49135594899 / Mac 30639763ad).
   cryptostore =
     let
-      cryptonPatch = ./patches/cryptostore-crypton-x509.cabal.patch;
       base = cryptostoreCrypton super.cryptostore;
+      fixCabal = ''
+        substituteInPlace cryptostore.cabal \
+          --replace-fail 'default: False' 'default: True' \
+          --replace 'crypton-x509 >= 1.8.0' 'crypton-x509 >= 1.7.5' \
+          --replace 'crypton-x509-validation >= 1.8.0' 'crypton-x509-validation >= 1.5'
+      '';
     in
     base.overrideAttrs (old: {
-      patches = (old.patches or [ ]) ++ [ cryptonPatch ];
+      postPatch = (old.postPatch or "") + fixCabal;
     });
   # jwt links x509 + crypton-x509; PEM readers return crypton PubKey (run #87 / GHC 9.10 shard).
   jwt =
