@@ -38,9 +38,12 @@ in
   cryptostore =
     let
       base = cryptostoreCrypton super.cryptostore;
+      # Hackage revision/1 replaces cabal before postPatch (no `default: False`); jwt-style swap only.
       fixCabal = ''
         substituteInPlace cryptostore.cabal \
-          --replace-fail 'default: False' 'default: True' \
+          --replace ', x509-validation' ', crypton-x509-validation' \
+          --replace ', x509 >=' ', crypton-x509 >=' \
+          --replace ', x509' ', crypton-x509' \
           --replace 'crypton-x509 >= 1.8.0' 'crypton-x509 >= 1.7.5' \
           --replace 'crypton-x509-validation >= 1.8.0' 'crypton-x509-validation >= 1.5'
       '';
