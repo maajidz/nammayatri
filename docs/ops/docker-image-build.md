@@ -84,6 +84,30 @@ nix build .#packages.x86_64-linux.dockerImage --impure
 
 Staging dir must match what `cabal-main-push.yaml` uploads (binaries + `opt/app` tree). Use this on GitHub Actions large runners if full Nix compile is too slow.
 
+## Mobility cabal CI shell (do not regress)
+
+XOXO `docker-mobility.yml` uses **`nix develop .#mobility-cabal-ci`**, not `.#backend`:
+
+- **`haskellProjects.mobility-docker`**: `defaults.packages = lib.mkForce { }`; mobility locals only in `packages = mobilityDockerLocalPackages // …` (run **#15** dual-`source`).
+- **`devShells.mobility-cabal-ci`**: `shellFor { packages = p: map (n: p.${n}) mobilityDockerPackageNames; }` — never `inputsFrom` the default Haskell devShell (runs **#7**, **#14** fat `shellFor`).
+- **`lib/whatsapp-bot`** must stay in mobility-docker locals (IFD for `rider-app`, run **#17**) even though it is not a shard exe.
+- Cabal isolation: `Backend/nix/mobility-ci-cabal-env.sh` → `active-repositories: :none`; use inside single-quoted `bash -c '…'` in CI.
+- Shared Hackage pins: `Backend/nix/haskell-project-common.nix` (used by `default` and `mobility-docker`).
+- List lint: `Backend/nix/check-mobility-docker-packages.sh` (+ pre-commit hook `mobility-docker-packages`).
+
+Preflight smoke (Linux):
+
+```bash
+export NIX_CONFIG='max-call-depth = 1000000'
+nix develop .#mobility-cabal-ci --accept-flake-config --command bash -lc '
+  source Backend/nix/mobility-ci-cabal-env.sh
+  mobility_ci_cabal_env
+  ghc-pkg field uri-encode version
+  cd Backend && cabal build --project-file=cabal.project.mobility-docker --disable-tests \
+    producer:exe:producer-exe --dry-run
+'
+```
+
 ## Fork-specific: GHCR image name
 
 Upstream hardcodes:
