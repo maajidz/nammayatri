@@ -3,12 +3,23 @@
 self: super:
 let
   hl = pkgs.haskell.lib;
-  cryptostoreCrypton =
+  # Cabal v3 configure: bare "+use_crypton" is a build target (Cabal-5504); use -f+use_crypton if needed.
+  cryptostoreMobility =
     drv:
     hl.dontCheck (hl.overrideCabal (hl.doJailbreak drv) (cabal: {
       configureFlags =
-        lib.filter (f: f != "-fuse_crypton" && f != "+use_crypton") (cabal.configureFlags or [])
-        ++ [ "+use_crypton" ];
+        let
+          flags = cabal.configureFlags or [ ];
+          stripped =
+            lib.filter (f:
+              f != "+use_crypton"
+              && f != "-use_crypton"
+              && f != "-fuse_crypton"
+              && f != "+fuse_crypton"
+            ) flags;
+        in
+        stripped
+        ++ lib.optional (lib.any (f: f == "-fuse_crypton") flags) "-f+use_crypton";
     }));
   unbreak = name: ver:
     hl.markUnbroken (hl.doJailbreak (super.callHackage name ver { }));
@@ -34,23 +45,8 @@ in
   prometheus-metrics-ghc =
     hl.dontCheck (hl.disableLibraryProfiling super.prometheus-metrics-ghc);
   wai-middleware-prometheus = hl.disableLibraryProfiling super.wai-middleware-prometheus;
-  # PKCS12.recover must use crypton-x509 (euler HttpAPI.hs:187 GHC-83865; run 49135594899 / Mac 30639763ad).
-  cryptostore =
-    let
-      base = cryptostoreCrypton super.cryptostore;
-      # Hackage revision/1 replaces cabal before postPatch (no `default: False`); jwt-style swap only.
-      fixCabal = ''
-        substituteInPlace cryptostore.cabal \
-          --replace ', x509-validation' ', crypton-x509-validation' \
-          --replace ', x509 >=' ', crypton-x509 >=' \
-          --replace ', x509' ', crypton-x509' \
-          --replace 'crypton-x509 >= 1.8.0' 'crypton-x509 >= 1.7.5' \
-          --replace 'crypton-x509-validation >= 1.8.0' 'crypton-x509-validation >= 1.5'
-      '';
-    in
-    base.overrideAttrs (old: {
-      postPatch = (old.postPatch or "") + fixCabal;
-    });
+  # Hackage cryptostore-0.5.0.0 revision/1 is crypton-* only (no x509 cabal lines); strip bad shellFor flags.
+  cryptostore = cryptostoreMobility super.cryptostore;
   # jwt links x509 + crypton-x509; PEM readers return crypton PubKey (run #87 / GHC 9.10 shard).
   jwt =
     let
