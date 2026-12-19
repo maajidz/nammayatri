@@ -3,24 +3,6 @@
 self: super:
 let
   hl = pkgs.haskell.lib;
-  # Cabal v3 configure: bare "+use_crypton" is a build target (Cabal-5504); use -f+use_crypton if needed.
-  cryptostoreMobility =
-    drv:
-    hl.dontCheck (hl.overrideCabal (hl.doJailbreak drv) (cabal: {
-      configureFlags =
-        let
-          flags = cabal.configureFlags or [ ];
-          stripped =
-            lib.filter (f:
-              f != "+use_crypton"
-              && f != "-use_crypton"
-              && f != "-fuse_crypton"
-              && f != "+fuse_crypton"
-            ) flags;
-        in
-        stripped
-        ++ lib.optional (lib.any (f: f == "-fuse_crypton") flags) "-f+use_crypton";
-    }));
   unbreak = name: ver:
     hl.markUnbroken (hl.doJailbreak (super.callHackage name ver { }));
 in
@@ -45,8 +27,19 @@ in
   prometheus-metrics-ghc =
     hl.dontCheck (hl.disableLibraryProfiling super.prometheus-metrics-ghc);
   wai-middleware-prometheus = hl.disableLibraryProfiling super.wai-middleware-prometheus;
-  # Hackage cryptostore-0.5.0.0 revision/1 is crypton-* only (no x509 cabal lines); strip bad shellFor flags.
-  cryptostore = cryptostoreMobility super.cryptostore;
+  # rev1 cabal: no use_crypton forcing (-f+use_crypton → Cabal-8010 in IFD). Strip shellFor fuse flags only.
+  cryptostore =
+    hl.dontCheck (hl.overrideCabal (hl.doJailbreak super.cryptostore) (cabal: {
+      configureFlags =
+        lib.filter (f: !lib.elem f [
+          "+use_crypton"
+          "-use_crypton"
+          "-fuse_crypton"
+          "+fuse_crypton"
+          "-f+use_crypton"
+          "-f-use_crypton"
+        ]) (cabal.configureFlags or [ ]);
+    }));
   # jwt links x509 + crypton-x509; PEM readers return crypton PubKey (run #87 / GHC 9.10 shard).
   jwt =
     let
