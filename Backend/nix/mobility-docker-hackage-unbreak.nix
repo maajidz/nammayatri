@@ -27,6 +27,8 @@ in
   prometheus-metrics-ghc =
     hl.dontCheck (hl.disableLibraryProfiling super.prometheus-metrics-ghc);
   wai-middleware-prometheus = hl.disableLibraryProfiling super.wai-middleware-prometheus;
+  # IFD: amazonka-core test suite 1/138 fail on GHC 9.10 (run 50499234401); library only for mobility closure.
+  amazonka-core = hl.dontCheck super.amazonka-core;
   # rev1 cabal: no use_crypton forcing (-f+use_crypton → Cabal-8010 in IFD). Strip shellFor fuse flags only.
   cryptostore =
     hl.dontCheck (hl.overrideCabal (hl.doJailbreak super.cryptostore) (cabal: {
