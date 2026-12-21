@@ -69,16 +69,12 @@ in
   euler-hs =
     let
       loggerGhc910Patch = ./patches/euler-hs-logger-ghc910.patch;
-      withoutLegacyX509 = cabal:
-        {
-          configureFlags =
-            (cabal.configureFlags or [ ])
-            ++ [
-              "--constraint=x509 -any"
-            ];
-        };
     in
-    hl.overrideCabal (super.euler-hs.overrideAttrs (old: {
+    super.euler-hs.overrideAttrs (old: {
       patches = (old.patches or [ ]) ++ [ loggerGhc910Patch ];
-    })) withoutLegacyX509;
+      # configureFlags splits on spaces → bare `-any` (run 50638093494); one argv via array.
+      preConfigure = (old.preConfigure or "") + ''
+        configureFlagsArray+=("--constraint=x509 -any")
+      '';
+    });
 }
