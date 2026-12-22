@@ -29,19 +29,30 @@ in
   wai-middleware-prometheus = hl.disableLibraryProfiling super.wai-middleware-prometheus;
   # IFD: amazonka-core test suite 1/138 fail on GHC 9.10 (run 50499234401); library only for mobility closure.
   amazonka-core = hl.dontCheck super.amazonka-core;
-  # rev1 cabal: no use_crypton forcing (-f+use_crypton → Cabal-8010 in IFD). Strip shellFor fuse flags only.
+  # PKCS12.recover → legacy x509 when use_crypton off (HttpAPI.hs:187 GHC-83865); IFD has crypton-x509 1.7.7.
   cryptostore =
-    hl.dontCheck (hl.overrideCabal (hl.doJailbreak super.cryptostore) (cabal: {
-      configureFlags =
-        lib.filter (f: !lib.elem f [
-          "+use_crypton"
-          "-use_crypton"
-          "-fuse_crypton"
-          "+fuse_crypton"
-          "-f+use_crypton"
-          "-f-use_crypton"
-        ]) (cabal.configureFlags or [ ]);
-    }));
+    let
+      stripBadFlags = cabal: {
+        configureFlags =
+          lib.filter (f: !lib.elem f [
+            "+use_crypton"
+            "-use_crypton"
+            "-fuse_crypton"
+            "+fuse_crypton"
+            "-f-use_crypton"
+          ]) (cabal.configureFlags or [ ]);
+      };
+    in
+    hl.dontCheck (hl.overrideCabal (hl.doJailbreak super.cryptostore).overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + ''
+        substituteInPlace cryptostore.cabal \
+          --replace 'crypton-x509 >= 1.8.0' 'crypton-x509 >= 1.7.5' \
+          --replace 'crypton-x509-validation >= 1.8.0' 'crypton-x509-validation >= 1.7.5'
+      '';
+      preConfigure = (old.preConfigure or "") + ''
+        configureFlagsArray+=("-f+use_crypton")
+      '';
+    }) stripBadFlags);
   # jwt links x509 + crypton-x509; PEM readers return crypton PubKey (run #87 / GHC 9.10 shard).
   jwt =
     let
@@ -65,14 +76,13 @@ in
     in super.sequelize.overrideAttrs (old: {
       postPatch = (old.postPatch or "") + fixAmbiguousShow;
     });
-  # GHC 9.10 + RecordDotPreprocessor: Logger TypeOperators + incCounter field selector (run #91+).
+  # GHC 9.10 + RecordDotPreprocessor; crypton-x509 tls vs PKCS12 creds (run 50824082068 / HttpAPI:187).
   euler-hs =
     let
       loggerGhc910Patch = ./patches/euler-hs-logger-ghc910.patch;
     in
     super.euler-hs.overrideAttrs (old: {
       patches = (old.patches or [ ]) ++ [ loggerGhc910Patch ];
-      # configureFlags splits on spaces → bare `-any` (run 50638093494); one argv via array.
       preConfigure = (old.preConfigure or "") + ''
         configureFlagsArray+=("--constraint=x509 -any")
       '';
