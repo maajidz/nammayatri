@@ -43,16 +43,18 @@ in
           ]) (cabal.configureFlags or [ ]);
       };
     in
-    hl.dontCheck (hl.overrideCabal (hl.doJailbreak super.cryptostore).overrideAttrs (old: {
-      postPatch = (old.postPatch or "") + ''
-        substituteInPlace cryptostore.cabal \
-          --replace 'crypton-x509 >= 1.8.0' 'crypton-x509 >= 1.7.5' \
-          --replace 'crypton-x509-validation >= 1.8.0' 'crypton-x509-validation >= 1.7.5'
-      '';
-      preConfigure = (old.preConfigure or "") + ''
-        configureFlagsArray+=("-f+use_crypton")
-      '';
-    }) stripBadFlags);
+    hl.dontCheck (hl.overrideCabal
+      ((hl.doJailbreak super.cryptostore).overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace cryptostore.cabal \
+            --replace 'crypton-x509 >= 1.8.0' 'crypton-x509 >= 1.7.5' \
+            --replace 'crypton-x509-validation >= 1.8.0' 'crypton-x509-validation >= 1.7.5'
+        '';
+        preConfigure = (old.preConfigure or "") + ''
+          configureFlagsArray+=("-f+use_crypton")
+        '';
+      }))
+      stripBadFlags);
   # jwt links x509 + crypton-x509; PEM readers return crypton PubKey (run #87 / GHC 9.10 shard).
   jwt =
     let
