@@ -33,14 +33,17 @@ in
   cryptostore =
     let
       mobilityCabal = ./cryptostore-0.5.0.0-mobility.cabal;
-      # Cabal-8010: conditional use_crypton deps need overrideCabal buildDepends (51619154790).
+      # 51621959174: plan lacked crypton-x509-validation >=1.7.5 (buildDepends alone insufficient).
+      cryptonX509Validation =
+        hl.markUnbroken (hl.doJailbreak (super.callHackage "crypton-x509-validation" "1.7.7" { }));
+      # Cabal-8010: conditional use_crypton deps need overrideCabal Haskell deps (51619154790).
       useCryptonDeps = with super; [
         crypton
         crypton-asn1-encoding
         crypton-asn1-types
         crypton-pem
         crypton-x509
-        crypton-x509-validation
+        cryptonX509Validation
         time-hourglass
       ];
       cryptostoreCabal = cabal: {
@@ -53,6 +56,8 @@ in
             "-f-use_crypton"
           ]) (cabal.configureFlags or [ ]))
           ++ [ "-f+use_crypton" ];
+        libraryHaskellDepends =
+          (cabal.libraryHaskellDepends or [ ]) ++ [ cryptonX509Validation ];
         buildDepends = (cabal.buildDepends or [ ]) ++ useCryptonDeps;
       };
     in
