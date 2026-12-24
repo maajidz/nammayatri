@@ -43,7 +43,7 @@ in
         crypton-x509-validation
         time-hourglass
       ];
-      cryptostoreConfigure = cabal: {
+      cryptostoreCabal = cabal: {
         configureFlags =
           (lib.filter (f: !lib.elem f [
             "+use_crypton"
@@ -53,15 +53,14 @@ in
             "-f-use_crypton"
           ]) (cabal.configureFlags or [ ]))
           ++ [ "-f+use_crypton" ];
+        buildDepends = (cabal.buildDepends or [ ]) ++ useCryptonDeps;
       };
-      cryptostoreBase =
-        hl.overrideCabal
-          (hl.doJailbreak (super.cryptostore.overrideAttrs (old: {
-            editedCabalFile = mobilityCabal;
-          })))
-          cryptostoreConfigure;
     in
-    hl.dontCheck (hl.addBuildDepends useCryptonDeps cryptostoreBase);
+    hl.dontCheck (hl.overrideCabal
+      (hl.doJailbreak (super.cryptostore.overrideAttrs (old: {
+        editedCabalFile = mobilityCabal;
+      })))
+      cryptostoreCabal);
   # jwt links x509 + crypton-x509; PEM readers return crypton PubKey (run #87 / GHC 9.10 shard).
   jwt =
     let
