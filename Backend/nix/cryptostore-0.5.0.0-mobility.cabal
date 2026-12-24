@@ -23,7 +23,7 @@ source-repository head
 flag use_crypton
   description: Use crypton instead of cryptonite
   manual: True
-  default: True
+  default: False
 
 library
   hs-source-dirs:      src
@@ -72,7 +72,6 @@ library
                      , crypton-x509 >= 1.7.5
                      , crypton-x509-validation >= 1.6.14
                      , time-hourglass
-    ghc-options:       -XPackageImports
   else
     build-depends:     cryptonite >=0.26
                      , x509 >= 1.7.5

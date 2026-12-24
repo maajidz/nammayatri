@@ -5,7 +5,6 @@ let
   hl = pkgs.haskell.lib;
   unbreak = name: ver:
     hl.markUnbroken (hl.doJailbreak (super.callHackage name ver { }));
-  cryptostorePackageImportsPatch = ./patches/cryptostore-use-crypton-package-imports.patch;
 in
 {
   int-cast = unbreak "int-cast" "0.2.0.0";
@@ -30,38 +29,10 @@ in
   wai-middleware-prometheus = hl.disableLibraryProfiling super.wai-middleware-prometheus;
   # IFD: amazonka-core test suite 1/138 fail on GHC 9.10 (run 50499234401); library only for mobility closure.
   amazonka-core = hl.dontCheck super.amazonka-core;
-  # PKCS12.recover → legacy x509 when use_crypton off (HttpAPI.hs:187 GHC-83865); IFD has crypton-x509 1.7.7.
+  # Legacy x509 PKCS12 (51634209236: +use_crypton mixed ASN1 unbuildable); euler HttpAPI coerces creds.
   cryptostore =
     let
       mobilityCabal = ./cryptostore-0.5.0.0-mobility.cabal;
-      # Cabal-8010: conditional use_crypton deps need overrideCabal Haskell deps (51619154790).
-      useCryptonDeps = [
-        super.crypton
-        super."crypton-asn1-encoding"
-        super."crypton-asn1-types"
-        super."crypton-pem"
-        super."crypton-x509"
-        super."crypton-x509-store"
-        super."crypton-x509-validation"
-        super."time-hourglass"
-      ];
-      # cabal2nix keeps else-branch legacy deps; 51625610248 DistinguishedName asn1 vs crypton-asn1 clash.
-      legacyCryptoPkgs = [
-        "asn1-types"
-        "asn1-encoding"
-        "x509"
-        "x509-validation"
-        "pem"
-        "hourglass"
-        "cryptonite"
-      ];
-      stripLegacyCrypto = deps:
-        lib.filter (
-          drv:
-          drv != null && lib.isDerivation drv
-          && !(lib.elem (lib.getName drv) legacyCryptoPkgs)
-        ) deps;
-      coreDeps = with super; [ base bytestring basement memory ];
       cryptostoreCabal = cabal: {
         configureFlags =
           (lib.filter (f: !lib.elem f [
@@ -70,18 +41,14 @@ in
             "-fuse_crypton"
             "+fuse_crypton"
             "-f-use_crypton"
+            "-f+use_crypton"
           ]) (cabal.configureFlags or [ ]))
-          ++ [ "-f+use_crypton" ];
-        libraryHaskellDepends = coreDeps ++ useCryptonDeps;
-        buildDepends =
-          stripLegacyCrypto (cabal.buildDepends or [ ]) ++ useCryptonDeps;
+          ++ [ "-f-use_crypton" ];
       };
     in
     hl.dontCheck (
       (hl.overrideCabal (hl.doJailbreak super.cryptostore) cryptostoreCabal).overrideAttrs (old: {
-        # Inner editedCabalFile lost across overrideCabal (51621023154: rev1 still >=1.8).
         editedCabalFile = mobilityCabal;
-        patches = (old.patches or [ ]) ++ [ cryptostorePackageImportsPatch ];
         postPatch = (old.postPatch or "") + ''
           echo "mobility-docker: apply cryptostore mobility cabal after jailbreak"
           cp ${mobilityCabal} cryptostore.cabal
