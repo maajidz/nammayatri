@@ -32,25 +32,38 @@ in
   # PKCS12.recover → legacy x509 when use_crypton off (HttpAPI.hs:187 GHC-83865); IFD has crypton-x509 1.7.7.
   cryptostore =
     let
-      cryptostoreCabal = cabal: {
-        configureFlags =
-          (lib.filter (f: !lib.elem f [
-            "+use_crypton"
-            "-use_crypton"
-            "-fuse_crypton"
-            "+fuse_crypton"
-            "-f-use_crypton"
-          ]) (cabal.configureFlags or [ ]))
-          ++ [ "-f+use_crypton" ];
-      };
+      cryptostoreCabal = cabal:
+        let
+          # use_crypton branch deps not in nix drv until configure (51608573072 Cabal-8010).
+          useCryptonDeps = with super; [
+            crypton-asn1-encoding
+            crypton-asn1-types
+            crypton-pem
+            time-hourglass
+          ];
+        in
+        {
+          configureFlags =
+            (lib.filter (f: !lib.elem f [
+              "+use_crypton"
+              "-use_crypton"
+              "-fuse_crypton"
+              "+fuse_crypton"
+              "-f-use_crypton"
+            ]) (cabal.configureFlags or [ ]))
+            ++ [ "-f+use_crypton" ];
+          libraryHaskellDepends =
+            (cabal.libraryHaskellDepends or [ ]) ++ useCryptonDeps;
+        };
     in
     hl.dontCheck (hl.overrideCabal
       ((hl.doJailbreak super.cryptostore).overrideAttrs (old: {
+        # rev1 cabal: CRLF + comma-prefixed lines; substituteInPlace missed (51608573072 warnings).
         postPatch = (old.postPatch or "") + ''
-          substituteInPlace cryptostore.cabal \
-            --replace 'crypton-x509 >= 1.8.0' 'crypton-x509 >= 1.7.5' \
-            --replace 'crypton-x509-validation >= 1.8.0' 'crypton-x509-validation >= 1.7.5' \
-            --replace '  default: False' '  default: True'
+          sed -i \
+            -e 's/crypton-x509 >= 1\.8\.0/crypton-x509 >= 1.7.5/g' \
+            -e 's/crypton-x509-validation >= 1\.8\.0/crypton-x509-validation >= 1.7.5/g' \
+            cryptostore.cabal
         '';
       }))
       cryptostoreCabal);
