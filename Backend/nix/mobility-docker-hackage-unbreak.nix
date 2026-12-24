@@ -32,41 +32,40 @@ in
   # PKCS12.recover → legacy x509 when use_crypton off (HttpAPI.hs:187 GHC-83865); IFD has crypton-x509 1.7.7.
   cryptostore =
     let
-      cryptostoreCabal = cabal:
-        let
-          # use_crypton branch deps not in nix drv until configure (51608573072 Cabal-8010).
-          useCryptonDeps = with super; [
-            crypton-asn1-encoding
-            crypton-asn1-types
-            crypton-pem
-            time-hourglass
-          ];
-        in
-        {
-          configureFlags =
-            (lib.filter (f: !lib.elem f [
-              "+use_crypton"
-              "-use_crypton"
-              "-fuse_crypton"
-              "+fuse_crypton"
-              "-f-use_crypton"
-            ]) (cabal.configureFlags or [ ]))
-            ++ [ "-f+use_crypton" ];
-          libraryHaskellDepends =
-            (cabal.libraryHaskellDepends or [ ]) ++ useCryptonDeps;
-        };
+      # use_crypton branch deps + IFD crypton-x509 1.7.7 (Cabal-8010 on 51608573072 / 51618168544).
+      useCryptonDeps = with super; [
+        crypton-asn1-encoding
+        crypton-asn1-types
+        crypton-pem
+        crypton-x509
+        crypton-x509-validation
+        time-hourglass
+      ];
+      cryptostoreConfigure = cabal: {
+        configureFlags =
+          (lib.filter (f: !lib.elem f [
+            "+use_crypton"
+            "-use_crypton"
+            "-fuse_crypton"
+            "+fuse_crypton"
+            "-f-use_crypton"
+          ]) (cabal.configureFlags or [ ]))
+          ++ [ "-f+use_crypton" ];
+      };
+      # After rev1 cabal replace + jailbreak-cabal in patchPhase (51618168544: inner postPatch never ran).
+      mobilityCryptostorePostPatch = ''
+        sed -i \
+          -e 's/crypton-x509 >= 1\.8\.0/crypton-x509 >= 1.7.5/g' \
+          -e 's/crypton-x509-validation >= 1\.8\.0/crypton-x509-validation >= 1.7.5/g' \
+          cryptostore.cabal
+      '';
     in
-    hl.dontCheck (hl.overrideCabal
-      ((hl.doJailbreak super.cryptostore).overrideAttrs (old: {
-        # rev1 cabal: CRLF + comma-prefixed lines; substituteInPlace missed (51608573072 warnings).
-        postPatch = (old.postPatch or "") + ''
-          sed -i \
-            -e 's/crypton-x509 >= 1\.8\.0/crypton-x509 >= 1.7.5/g' \
-            -e 's/crypton-x509-validation >= 1\.8\.0/crypton-x509-validation >= 1.7.5/g' \
-            cryptostore.cabal
-        '';
-      }))
-      cryptostoreCabal);
+    hl.dontCheck (
+      (hl.overrideCabal (hl.doJailbreak super.cryptostore) cryptostoreConfigure).overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + mobilityCryptostorePostPatch;
+        libraryHaskellDepends = (old.libraryHaskellDepends or [ ]) ++ useCryptonDeps;
+      })
+    );
   # jwt links x509 + crypton-x509; PEM readers return crypton PubKey (run #87 / GHC 9.10 shard).
   jwt =
     let
@@ -114,8 +113,8 @@ in
                     $'    tlsCredentialFromP12 :: (a, b) -> (TLS.CertificateChain, TLS.PrivKey)\n    tlsCredentialFromP12 (chain, key) =\n      (reallyUnsafeCoerce# chain, reallyUnsafeCoerce# key)\n\n    mapLeftShow = Extra.mapLeft show'
       '';
     in
-    hl.overrideCabal (super.euler-hs.overrideAttrs (old: {
+    (hl.overrideCabal super.euler-hs eulerCabal).overrideAttrs (old: {
       patches = (old.patches or [ ]) ++ [ loggerGhc910Patch ];
       postPatch = (old.postPatch or "") + httpApiP12Fix;
-    })) eulerCabal;
+    });
 }
