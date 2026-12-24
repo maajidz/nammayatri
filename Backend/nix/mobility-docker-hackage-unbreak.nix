@@ -56,11 +56,16 @@ in
         buildDepends = (cabal.buildDepends or [ ]) ++ useCryptonDeps;
       };
     in
-    hl.dontCheck (hl.overrideCabal
-      (hl.doJailbreak (super.cryptostore.overrideAttrs (old: {
+    hl.dontCheck (
+      (hl.overrideCabal (hl.doJailbreak super.cryptostore) cryptostoreCabal).overrideAttrs (old: {
+        # Inner editedCabalFile lost across overrideCabal (51621023154: rev1 still >=1.8).
         editedCabalFile = mobilityCabal;
-      })))
-      cryptostoreCabal);
+        postPatch = (old.postPatch or "") + ''
+          echo "mobility-docker: apply cryptostore mobility cabal after jailbreak"
+          cp ${mobilityCabal} cryptostore.cabal
+        '';
+      })
+    );
   # jwt links x509 + crypton-x509; PEM readers return crypton PubKey (run #87 / GHC 9.10 shard).
   jwt =
     let
