@@ -33,6 +33,7 @@ in
   cryptostore =
     let
       mobilityCabal = ./cryptostore-0.5.0.0-mobility.cabal;
+      cmsUtilCryptonPatch = ./patches/cryptostore-cms-util-crypton-package-imports.patch;
       # 51621959174: validation must be in libraryHaskellDepends; 51622860902: no callHackage 1.7.7 (not in all-cabal-hashes).
       # Nix parses crypton-x509 as subtraction; 51626377585 null in libraryHaskellDepends.
       cryptonX509Validation =
@@ -63,9 +64,6 @@ in
           drv != null && lib.isDerivation drv
           && !(lib.elem (lib.getName drv) legacyCryptoPkgs)
         ) deps;
-      # Transitive closure still exposes legacy x509/asn1 (51628267672 CMS/Util.hs:146).
-      hideLegacyGhc =
-        map (pkg: "--ghc-option=-hide-package=${pkg}") legacyCryptoPkgs;
       coreDeps = with super; [ base bytestring basement memory ];
       cryptostoreCabal = cabal: {
         configureFlags =
@@ -76,8 +74,7 @@ in
             "+fuse_crypton"
             "-f-use_crypton"
           ]) (cabal.configureFlags or [ ]))
-          ++ [ "-f+use_crypton" ]
-          ++ hideLegacyGhc;
+          ++ [ "-f+use_crypton" ];
         libraryHaskellDepends = coreDeps ++ useCryptonDeps;
         buildDepends =
           stripLegacyCrypto (cabal.buildDepends or [ ]) ++ useCryptonDeps;
@@ -87,6 +84,7 @@ in
       (hl.overrideCabal (hl.doJailbreak super.cryptostore) cryptostoreCabal).overrideAttrs (old: {
         # Inner editedCabalFile lost across overrideCabal (51621023154: rev1 still >=1.8).
         editedCabalFile = mobilityCabal;
+        patches = (old.patches or [ ]) ++ [ cmsUtilCryptonPatch ];
         postPatch = (old.postPatch or "") + ''
           echo "mobility-docker: apply cryptostore mobility cabal after jailbreak"
           cp ${mobilityCabal} cryptostore.cabal
