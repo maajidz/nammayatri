@@ -32,8 +32,10 @@ in
   # PKCS12.recover → legacy x509 when use_crypton off (HttpAPI.hs:187 GHC-83865); IFD has crypton-x509 1.7.7.
   cryptostore =
     let
-      # use_crypton branch deps + IFD crypton-x509 1.7.7 (Cabal-8010 on 51608573072 / 51618168544).
+      mobilityCabal = ./cryptostore-0.5.0.0-mobility.cabal;
+      # Cabal-8010: conditional use_crypton deps need overrideCabal buildDepends (51619154790).
       useCryptonDeps = with super; [
+        crypton
         crypton-asn1-encoding
         crypton-asn1-types
         crypton-pem
@@ -52,20 +54,14 @@ in
           ]) (cabal.configureFlags or [ ]))
           ++ [ "-f+use_crypton" ];
       };
-      # After rev1 cabal replace + jailbreak-cabal in patchPhase (51618168544: inner postPatch never ran).
-      mobilityCryptostorePostPatch = ''
-        sed -i \
-          -e 's/crypton-x509 >= 1\.8\.0/crypton-x509 >= 1.7.5/g' \
-          -e 's/crypton-x509-validation >= 1\.8\.0/crypton-x509-validation >= 1.7.5/g' \
-          cryptostore.cabal
-      '';
+      cryptostoreBase =
+        hl.overrideCabal
+          (hl.doJailbreak (super.cryptostore.overrideAttrs (old: {
+            editedCabalFile = mobilityCabal;
+          })))
+          cryptostoreConfigure;
     in
-    hl.dontCheck (
-      (hl.overrideCabal (hl.doJailbreak super.cryptostore) cryptostoreConfigure).overrideAttrs (old: {
-        postPatch = (old.postPatch or "") + mobilityCryptostorePostPatch;
-        libraryHaskellDepends = (old.libraryHaskellDepends or [ ]) ++ useCryptonDeps;
-      })
-    );
+    hl.dontCheck (hl.addBuildDepends useCryptonDeps cryptostoreBase);
   # jwt links x509 + crypton-x509; PEM readers return crypton PubKey (run #87 / GHC 9.10 shard).
   jwt =
     let
