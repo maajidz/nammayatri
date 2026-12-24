@@ -1,6 +1,6 @@
 diff -ru src/Crypto/Store/ASN1/Generate.hs b/src/Crypto/Store/ASN1/Generate.hs
 --- src/Crypto/Store/ASN1/Generate.hs	2025-10-13 17:30:33.000000000 +0000
-+++ b/src/Crypto/Store/ASN1/Generate.hs	2026-12-24 17:08:49.104555472 +0000
++++ b/src/Crypto/Store/ASN1/Generate.hs	2026-12-24 17:14:38.382428406 +0000
 @@ -6,6 +6,7 @@
  -- Portability : unknown
  --
@@ -21,7 +21,7 @@ diff -ru src/Crypto/Store/ASN1/Generate.hs b/src/Crypto/Store/ASN1/Generate.hs
 -import           Data.ASN1.Types
 +import           "crypton-asn1-encoding" Data.ASN1.BinaryEncoding
 +import           "crypton-asn1-encoding" Data.ASN1.BinaryEncoding.Raw
-+import           "crypton-asn1-encoding" Data.ASN1.BitArray
++import           "crypton-asn1-types" Data.ASN1.BitArray
 +import           "crypton-asn1-encoding" Data.ASN1.Encoding
 +import           "crypton-asn1-types" Data.ASN1.OID
 +import           "crypton-asn1-types" Data.ASN1.Types
@@ -30,7 +30,7 @@ diff -ru src/Crypto/Store/ASN1/Generate.hs b/src/Crypto/Store/ASN1/Generate.hs
  
 diff -ru src/Crypto/Store/ASN1/Parse.hs b/src/Crypto/Store/ASN1/Parse.hs
 --- src/Crypto/Store/ASN1/Parse.hs	2026-02-07 16:53:10.000000000 +0000
-+++ b/src/Crypto/Store/ASN1/Parse.hs	2026-12-24 17:08:49.104555472 +0000
++++ b/src/Crypto/Store/ASN1/Parse.hs	2026-12-24 17:14:38.382428406 +0000
 @@ -19,6 +19,7 @@
  -- * The 'fail' function returns a parse error so that pattern matching makes
  --   monadic parsing code easier to write.
@@ -50,7 +50,7 @@ diff -ru src/Crypto/Store/ASN1/Parse.hs b/src/Crypto/Store/ASN1/Parse.hs
  #endif
 diff -ru src/Crypto/Store/CMS/Algorithms.hs b/src/Crypto/Store/CMS/Algorithms.hs
 --- src/Crypto/Store/CMS/Algorithms.hs	2026-02-07 16:53:10.000000000 +0000
-+++ b/src/Crypto/Store/CMS/Algorithms.hs	2026-12-24 17:08:49.108555445 +0000
++++ b/src/Crypto/Store/CMS/Algorithms.hs	2026-12-24 17:14:38.382428406 +0000
 @@ -7,6 +7,7 @@
  --
  -- Cryptographic Message Syntax algorithms
@@ -87,7 +87,7 @@ diff -ru src/Crypto/Store/CMS/Algorithms.hs b/src/Crypto/Store/CMS/Algorithms.hs
  
 diff -ru src/Crypto/Store/CMS/Attribute.hs b/src/Crypto/Store/CMS/Attribute.hs
 --- src/Crypto/Store/CMS/Attribute.hs	2026-02-07 16:57:45.000000000 +0000
-+++ b/src/Crypto/Store/CMS/Attribute.hs	2026-12-24 17:08:49.108555445 +0000
++++ b/src/Crypto/Store/CMS/Attribute.hs	2026-12-24 17:14:38.382428406 +0000
 @@ -7,6 +7,7 @@
  --
  -- CMS attributes
@@ -107,7 +107,7 @@ diff -ru src/Crypto/Store/CMS/Attribute.hs b/src/Crypto/Store/CMS/Attribute.hs
  import Data.Maybe (fromMaybe)
 diff -ru src/Crypto/Store/CMS/Authenticated.hs b/src/Crypto/Store/CMS/Authenticated.hs
 --- src/Crypto/Store/CMS/Authenticated.hs	2026-02-03 05:53:09.000000000 +0000
-+++ b/src/Crypto/Store/CMS/Authenticated.hs	2026-12-24 17:08:49.108555445 +0000
++++ b/src/Crypto/Store/CMS/Authenticated.hs	2026-12-24 17:14:38.382428406 +0000
 @@ -7,6 +7,7 @@
  --
  --
@@ -127,7 +127,7 @@ diff -ru src/Crypto/Store/CMS/Authenticated.hs b/src/Crypto/Store/CMS/Authentica
  import Crypto.Cipher.Types
 diff -ru src/Crypto/Store/CMS/AuthEnveloped.hs b/src/Crypto/Store/CMS/AuthEnveloped.hs
 --- src/Crypto/Store/CMS/AuthEnveloped.hs	2019-10-05 09:27:15.000000000 +0000
-+++ b/src/Crypto/Store/CMS/AuthEnveloped.hs	2026-12-24 17:08:49.108555445 +0000
++++ b/src/Crypto/Store/CMS/AuthEnveloped.hs	2026-12-24 17:14:38.382428406 +0000
 @@ -7,6 +7,7 @@
  --
  --
@@ -147,7 +147,7 @@ diff -ru src/Crypto/Store/CMS/AuthEnveloped.hs b/src/Crypto/Store/CMS/AuthEnvelo
  
 diff -ru src/Crypto/Store/CMS/Digested.hs b/src/Crypto/Store/CMS/Digested.hs
 --- src/Crypto/Store/CMS/Digested.hs	2020-04-04 12:13:00.000000000 +0000
-+++ b/src/Crypto/Store/CMS/Digested.hs	2026-12-24 17:08:49.108555445 +0000
++++ b/src/Crypto/Store/CMS/Digested.hs	2026-12-24 17:14:38.382428406 +0000
 @@ -7,6 +7,7 @@
  --
  --
@@ -167,7 +167,7 @@ diff -ru src/Crypto/Store/CMS/Digested.hs b/src/Crypto/Store/CMS/Digested.hs
  import Crypto.Hash hiding (MD5)
 diff -ru src/Crypto/Store/CMS/Encrypted.hs b/src/Crypto/Store/CMS/Encrypted.hs
 --- src/Crypto/Store/CMS/Encrypted.hs	2024-05-05 07:09:39.000000000 +0000
-+++ b/src/Crypto/Store/CMS/Encrypted.hs	2026-12-24 17:08:49.108555445 +0000
++++ b/src/Crypto/Store/CMS/Encrypted.hs	2026-12-24 17:14:38.382428406 +0000
 @@ -7,6 +7,7 @@
  --
  --
@@ -187,7 +187,7 @@ diff -ru src/Crypto/Store/CMS/Encrypted.hs b/src/Crypto/Store/CMS/Encrypted.hs
  import Crypto.Store.ASN1.Generate
 diff -ru src/Crypto/Store/CMS/Enveloped.hs b/src/Crypto/Store/CMS/Enveloped.hs
 --- src/Crypto/Store/CMS/Enveloped.hs	2026-02-07 16:53:10.000000000 +0000
-+++ b/src/Crypto/Store/CMS/Enveloped.hs	2026-12-24 17:08:49.108555445 +0000
++++ b/src/Crypto/Store/CMS/Enveloped.hs	2026-12-24 17:14:38.382428406 +0000
 @@ -7,6 +7,7 @@
  --
  --
@@ -202,7 +202,7 @@ diff -ru src/Crypto/Store/CMS/Enveloped.hs b/src/Crypto/Store/CMS/Enveloped.hs
  
 -import Data.ASN1.BitArray
 -import Data.ASN1.Types
-+import "crypton-asn1-encoding" Data.ASN1.BitArray
++import "crypton-asn1-types" Data.ASN1.BitArray
 +import "crypton-asn1-types" Data.ASN1.Types
  import Data.ByteString (ByteString)
  import Data.List (find)
@@ -214,7 +214,7 @@ diff -ru src/Crypto/Store/CMS/Enveloped.hs b/src/Crypto/Store/CMS/Enveloped.hs
  
 diff -ru src/Crypto/Store/CMS/Info.hs b/src/Crypto/Store/CMS/Info.hs
 --- src/Crypto/Store/CMS/Info.hs	2025-10-11 14:19:59.000000000 +0000
-+++ b/src/Crypto/Store/CMS/Info.hs	2026-12-24 17:08:49.108555445 +0000
++++ b/src/Crypto/Store/CMS/Info.hs	2026-12-24 17:14:38.386428384 +0000
 @@ -7,6 +7,7 @@
  --
  -- CMS content information.
@@ -234,7 +234,7 @@ diff -ru src/Crypto/Store/CMS/Info.hs b/src/Crypto/Store/CMS/Info.hs
  import Data.Maybe (isJust, isNothing)
 diff -ru src/Crypto/Store/CMS/OriginatorInfo.hs b/src/Crypto/Store/CMS/OriginatorInfo.hs
 --- src/Crypto/Store/CMS/OriginatorInfo.hs	2026-02-07 16:53:10.000000000 +0000
-+++ b/src/Crypto/Store/CMS/OriginatorInfo.hs	2026-12-24 17:08:49.108555445 +0000
++++ b/src/Crypto/Store/CMS/OriginatorInfo.hs	2026-12-24 17:14:38.386428384 +0000
 @@ -7,6 +7,7 @@
  --
  --
@@ -260,7 +260,7 @@ diff -ru src/Crypto/Store/CMS/OriginatorInfo.hs b/src/Crypto/Store/CMS/Originato
  import Crypto.Store.ASN1.Parse
 diff -ru src/Crypto/Store/CMS/Signed.hs b/src/Crypto/Store/CMS/Signed.hs
 --- src/Crypto/Store/CMS/Signed.hs	2026-02-07 16:53:10.000000000 +0000
-+++ b/src/Crypto/Store/CMS/Signed.hs	2026-12-24 17:08:49.108555445 +0000
++++ b/src/Crypto/Store/CMS/Signed.hs	2026-12-24 17:14:38.386428384 +0000
 @@ -7,6 +7,7 @@
  --
  --
@@ -287,7 +287,7 @@ diff -ru src/Crypto/Store/CMS/Signed.hs b/src/Crypto/Store/CMS/Signed.hs
  
 diff -ru src/Crypto/Store/CMS/Type.hs b/src/Crypto/Store/CMS/Type.hs
 --- src/Crypto/Store/CMS/Type.hs	2019-10-13 15:58:50.000000000 +0000
-+++ b/src/Crypto/Store/CMS/Type.hs	2026-12-24 17:08:49.108555445 +0000
++++ b/src/Crypto/Store/CMS/Type.hs	2026-12-24 17:14:38.386428384 +0000
 @@ -7,6 +7,7 @@
  --
  -- CMS content information type.
@@ -307,7 +307,7 @@ diff -ru src/Crypto/Store/CMS/Type.hs b/src/Crypto/Store/CMS/Type.hs
  
 diff -ru src/Crypto/Store/CMS/Util.hs b/src/Crypto/Store/CMS/Util.hs
 --- src/Crypto/Store/CMS/Util.hs	2025-10-08 06:21:02.000000000 +0000
-+++ b/src/Crypto/Store/CMS/Util.hs	2026-12-24 17:08:49.108555445 +0000
++++ b/src/Crypto/Store/CMS/Util.hs	2026-12-24 17:14:38.386428384 +0000
 @@ -7,6 +7,7 @@
  --
  -- CMS and ASN.1 utilities
@@ -340,7 +340,7 @@ diff -ru src/Crypto/Store/CMS/Util.hs b/src/Crypto/Store/CMS/Util.hs
  
 diff -ru src/Crypto/Store/CMS.hs b/src/Crypto/Store/CMS.hs
 --- src/Crypto/Store/CMS.hs	2026-02-03 05:53:09.000000000 +0000
-+++ b/src/Crypto/Store/CMS.hs	2026-12-24 17:08:49.108555445 +0000
++++ b/src/Crypto/Store/CMS.hs	2026-12-24 17:14:38.386428384 +0000
 @@ -27,6 +27,7 @@
  -- * <https://tools.ietf.org/html/rfc9690 RFC 9690>: Use of the RSA-KEM Algorithm in the Cryptographic Message Syntax (CMS)
  -- * <https://tools.ietf.org/html/rfc9709 RFC 9709>: Encryption Key Derivation in the Cryptographic Message Syntax (CMS) Using HKDF with SHA-256
@@ -362,7 +362,7 @@ diff -ru src/Crypto/Store/CMS.hs b/src/Crypto/Store/CMS.hs
  import Data.List (nub)
 diff -ru src/Crypto/Store/Error.hs b/src/Crypto/Store/Error.hs
 --- src/Crypto/Store/Error.hs	2025-10-08 17:16:15.000000000 +0000
-+++ b/src/Crypto/Store/Error.hs	2026-12-24 17:08:49.108555445 +0000
++++ b/src/Crypto/Store/Error.hs	2026-12-24 17:14:38.386428384 +0000
 @@ -6,6 +6,7 @@
  -- Portability : unknown
  --
@@ -376,13 +376,13 @@ diff -ru src/Crypto/Store/Error.hs b/src/Crypto/Store/Error.hs
  import Crypto.PubKey.RSA.Types as RSA
  
 -import Data.ASN1.Error
-+import "crypton-asn1-types" Data.ASN1.Error
++import "crypton-asn1-encoding" Data.ASN1.Error
  
  -- | Error type in cryptostore.
  data StoreError =
 diff -ru src/Crypto/Store/Keys.hs b/src/Crypto/Store/Keys.hs
 --- src/Crypto/Store/Keys.hs	2026-02-07 16:53:10.000000000 +0000
-+++ b/src/Crypto/Store/Keys.hs	2026-12-24 17:08:49.108555445 +0000
++++ b/src/Crypto/Store/Keys.hs	2026-12-24 17:14:38.386428384 +0000
 @@ -7,6 +7,7 @@
  --
  --
@@ -404,7 +404,7 @@ diff -ru src/Crypto/Store/Keys.hs b/src/Crypto/Store/Keys.hs
  import qualified Crypto.PubKey.DSA as DSA
 diff -ru src/Crypto/Store/PEM.hs b/src/Crypto/Store/PEM.hs
 --- src/Crypto/Store/PEM.hs	2025-10-27 18:52:47.000000000 +0000
-+++ b/src/Crypto/Store/PEM.hs	2026-12-24 17:08:49.108555445 +0000
++++ b/src/Crypto/Store/PEM.hs	2026-12-24 17:14:38.386428384 +0000
 @@ -6,6 +6,7 @@
  -- Portability : unknown
  --
@@ -424,7 +424,7 @@ diff -ru src/Crypto/Store/PEM.hs b/src/Crypto/Store/PEM.hs
  
 diff -ru src/Crypto/Store/PKCS12.hs b/src/Crypto/Store/PKCS12.hs
 --- src/Crypto/Store/PKCS12.hs	2026-02-07 16:53:10.000000000 +0000
-+++ b/src/Crypto/Store/PKCS12.hs	2026-12-24 17:08:49.108555445 +0000
++++ b/src/Crypto/Store/PKCS12.hs	2026-12-24 17:14:38.386428384 +0000
 @@ -9,6 +9,7 @@
  --
  -- Only password integrity mode and password privacy modes are supported.
@@ -455,7 +455,7 @@ diff -ru src/Crypto/Store/PKCS12.hs b/src/Crypto/Store/PKCS12.hs
  
 diff -ru src/Crypto/Store/PKCS5/PBES1.hs b/src/Crypto/Store/PKCS5/PBES1.hs
 --- src/Crypto/Store/PKCS5/PBES1.hs	2024-09-26 18:52:20.000000000 +0000
-+++ b/src/Crypto/Store/PKCS5/PBES1.hs	2026-12-24 17:08:49.108555445 +0000
++++ b/src/Crypto/Store/PKCS5/PBES1.hs	2026-12-24 17:14:38.386428384 +0000
 @@ -7,6 +7,7 @@
  --
  -- Password-Based Encryption Schemes
@@ -475,7 +475,7 @@ diff -ru src/Crypto/Store/PKCS5/PBES1.hs b/src/Crypto/Store/PKCS5/PBES1.hs
  import qualified Data.ByteArray as B
 diff -ru src/Crypto/Store/PKCS5.hs b/src/Crypto/Store/PKCS5.hs
 --- src/Crypto/Store/PKCS5.hs	2025-10-08 06:21:02.000000000 +0000
-+++ b/src/Crypto/Store/PKCS5.hs	2026-12-24 17:08:49.112555418 +0000
++++ b/src/Crypto/Store/PKCS5.hs	2026-12-24 17:14:38.386428384 +0000
 @@ -7,6 +7,7 @@
  --
  -- Password-Based Cryptography, aka PKCS #5.
@@ -495,7 +495,7 @@ diff -ru src/Crypto/Store/PKCS5.hs b/src/Crypto/Store/PKCS5.hs
  
 diff -ru src/Crypto/Store/PKCS8/EC.hs b/src/Crypto/Store/PKCS8/EC.hs
 --- src/Crypto/Store/PKCS8/EC.hs	2019-10-05 09:27:15.000000000 +0000
-+++ b/src/Crypto/Store/PKCS8/EC.hs	2026-12-24 17:08:49.112555418 +0000
++++ b/src/Crypto/Store/PKCS8/EC.hs	2026-12-24 17:14:38.386428384 +0000
 @@ -6,6 +6,7 @@
  -- Portability : unknown
  --
@@ -522,7 +522,7 @@ diff -ru src/Crypto/Store/PKCS8/EC.hs b/src/Crypto/Store/PKCS8/EC.hs
  import Crypto.Number.Serialize (i2ospOf_)
 diff -ru src/Crypto/Store/PKCS8.hs b/src/Crypto/Store/PKCS8.hs
 --- src/Crypto/Store/PKCS8.hs	2026-02-07 16:53:10.000000000 +0000
-+++ b/src/Crypto/Store/PKCS8.hs	2026-12-24 17:08:49.112555418 +0000
++++ b/src/Crypto/Store/PKCS8.hs	2026-12-24 17:14:38.386428384 +0000
 @@ -21,6 +21,7 @@
  -- Functions related to public keys, certificates and CRLs are available from
  -- "Crypto.Store.X509".
@@ -542,7 +542,7 @@ diff -ru src/Crypto/Store/PKCS8.hs b/src/Crypto/Store/PKCS8.hs
 -import Data.ASN1.Prim
 +import "crypton-asn1-types" Data.ASN1.Types
 +import "crypton-asn1-encoding" Data.ASN1.BinaryEncoding
-+import "crypton-asn1-encoding" Data.ASN1.BitArray
++import "crypton-asn1-types" Data.ASN1.BitArray
 +import "crypton-asn1-encoding" Data.ASN1.Encoding
 +import "crypton-asn1-encoding" Data.ASN1.Prim
  import Data.Bifunctor (first)
@@ -556,7 +556,7 @@ diff -ru src/Crypto/Store/PKCS8.hs b/src/Crypto/Store/PKCS8.hs
  import           Crypto.Number.Serialize (i2osp, i2ospOf_, os2ip)
 diff -ru src/Crypto/Store/X509.hs b/src/Crypto/Store/X509.hs
 --- src/Crypto/Store/X509.hs	2026-02-07 16:53:10.000000000 +0000
-+++ b/src/Crypto/Store/X509.hs	2026-12-24 17:08:49.112555418 +0000
++++ b/src/Crypto/Store/X509.hs	2026-12-24 17:14:38.386428384 +0000
 @@ -12,6 +12,7 @@
  --
  -- Functions related to private keys are available from "Crypto.Store.PKCS8".
