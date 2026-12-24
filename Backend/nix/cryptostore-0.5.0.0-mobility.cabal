@@ -72,6 +72,7 @@ library
                      , crypton-x509 >= 1.7.5
                      , crypton-x509-validation >= 1.6.14
                      , time-hourglass
+    ghc-options:       -XPackageImports
   else
     build-depends:     cryptonite >=0.26
                      , x509 >= 1.7.5

@@ -33,7 +33,7 @@ in
   cryptostore =
     let
       mobilityCabal = ./cryptostore-0.5.0.0-mobility.cabal;
-      cmsUtilCryptonPatch = ./patches/cryptostore-cms-util-crypton-package-imports.patch;
+      cryptonPackageImportsPatch = ./patches/cryptostore-use-crypton-package-imports.patch;
       # 51621959174: validation must be in libraryHaskellDepends; 51622860902: no callHackage 1.7.7 (not in all-cabal-hashes).
       # Nix parses crypton-x509 as subtraction; 51626377585 null in libraryHaskellDepends.
       cryptonX509Validation =
@@ -84,7 +84,7 @@ in
       (hl.overrideCabal (hl.doJailbreak super.cryptostore) cryptostoreCabal).overrideAttrs (old: {
         # Inner editedCabalFile lost across overrideCabal (51621023154: rev1 still >=1.8).
         editedCabalFile = mobilityCabal;
-        patches = (old.patches or [ ]) ++ [ cmsUtilCryptonPatch ];
+        patches = (old.patches or [ ]) ++ [ cryptonPackageImportsPatch ];
         postPatch = (old.postPatch or "") + ''
           echo "mobility-docker: apply cryptostore mobility cabal after jailbreak"
           cp ${mobilityCabal} cryptostore.cabal
