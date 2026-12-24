@@ -63,6 +63,10 @@ in
           drv != null && lib.isDerivation drv
           && !(lib.elem (lib.getName drv) legacyCryptoPkgs)
         ) deps;
+      # Transitive closure still exposes legacy x509/asn1 (51628267672 CMS/Util.hs:146).
+      hideLegacyGhc =
+        map (pkg: "--ghc-option=-hide-package=${pkg}") legacyCryptoPkgs;
+      coreDeps = with super; [ base bytestring basement memory ];
       cryptostoreCabal = cabal: {
         configureFlags =
           (lib.filter (f: !lib.elem f [
@@ -72,9 +76,9 @@ in
             "+fuse_crypton"
             "-f-use_crypton"
           ]) (cabal.configureFlags or [ ]))
-          ++ [ "-f+use_crypton" ];
-        libraryHaskellDepends =
-          stripLegacyCrypto (cabal.libraryHaskellDepends or [ ]) ++ useCryptonDeps;
+          ++ [ "-f+use_crypton" ]
+          ++ hideLegacyGhc;
+        libraryHaskellDepends = coreDeps ++ useCryptonDeps;
         buildDepends =
           stripLegacyCrypto (cabal.buildDepends or [ ]) ++ useCryptonDeps;
       };
