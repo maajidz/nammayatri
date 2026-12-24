@@ -100,17 +100,14 @@ in
       # HttpAPI.hs:187 GHC-83865 — PKCS12 legacy x509 vs TLS crypton-x509 (run 51359647179).
       httpApiP12Fix = ''
         substituteInPlace src/EulerHS/HttpAPI.hs \
-          --replace '{-# LANGUAGE DeriveAnyClass        #-}' \
-                    $'{-# LANGUAGE DeriveAnyClass        #-}\n{-# LANGUAGE MagicHash #-}'
-        substituteInPlace src/EulerHS/HttpAPI.hs \
           --replace 'import qualified Network.TLS.Extra.Cipher as TLS' \
-                    $'import qualified Network.TLS.Extra.Cipher as TLS\nimport           GHC.Exts (reallyUnsafeCoerce#)'
+                    $'import qualified Network.TLS.Extra.Cipher as TLS\nimport           Unsafe.Coerce (unsafeCoerce)'
         substituteInPlace src/EulerHS/HttpAPI.hs \
           --replace 'maybe (Left "Invalid P12 certificate") Right maybeCreds' \
                     'maybe (Left "Invalid P12 certificate") (Right . tlsCredentialFromP12) maybeCreds'
         substituteInPlace src/EulerHS/HttpAPI.hs \
           --replace '    mapLeftShow = Extra.mapLeft show' \
-                    $'    tlsCredentialFromP12 :: (a, b) -> (TLS.CertificateChain, TLS.PrivKey)\n    tlsCredentialFromP12 (chain, key) =\n      (reallyUnsafeCoerce# chain, reallyUnsafeCoerce# key)\n\n    mapLeftShow = Extra.mapLeft show'
+                    $'    tlsCredentialFromP12 :: (a, b) -> (TLS.CertificateChain, TLS.PrivKey)\n    tlsCredentialFromP12 (chain, key) =\n      (unsafeCoerce chain, unsafeCoerce key)\n\n    mapLeftShow = Extra.mapLeft show'
       '';
     in
     (hl.overrideCabal super.euler-hs eulerCabal).overrideAttrs (old: {
