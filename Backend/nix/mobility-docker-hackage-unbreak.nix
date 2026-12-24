@@ -34,17 +34,18 @@ in
     let
       mobilityCabal = ./cryptostore-0.5.0.0-mobility.cabal;
       # 51621959174: validation must be in libraryHaskellDepends; 51622860902: no callHackage 1.7.7 (not in all-cabal-hashes).
+      # Nix parses crypton-x509 as subtraction; 51626377585 null in libraryHaskellDepends.
       cryptonX509Validation =
-        hl.markUnbroken (hl.doJailbreak super.crypton-x509-validation);
+        hl.markUnbroken (hl.doJailbreak super."crypton-x509-validation");
       # Cabal-8010: conditional use_crypton deps need overrideCabal Haskell deps (51619154790).
-      useCryptonDeps = with super; [
-        crypton
-        crypton-asn1-encoding
-        crypton-asn1-types
-        crypton-pem
-        crypton-x509
+      useCryptonDeps = [
+        super.crypton
+        super."crypton-asn1-encoding"
+        super."crypton-asn1-types"
+        super."crypton-pem"
+        super."crypton-x509"
         cryptonX509Validation
-        time-hourglass
+        super."time-hourglass"
       ];
       # cabal2nix keeps else-branch legacy deps; 51625610248 DistinguishedName asn1 vs crypton-asn1 clash.
       legacyCryptoPkgs = [
@@ -57,7 +58,11 @@ in
         "cryptonite"
       ];
       stripLegacyCrypto = deps:
-        lib.filter (drv: !(lib.elem (lib.getName drv) legacyCryptoPkgs)) deps;
+        lib.filter (
+          drv:
+          drv != null && lib.isDerivation drv
+          && !(lib.elem (lib.getName drv) legacyCryptoPkgs)
+        ) deps;
       banLegacyCrypto = [
         "--constraint='asn1-types -any'"
         "--constraint='asn1-encoding -any'"
