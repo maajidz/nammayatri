@@ -63,15 +63,6 @@ in
           drv != null && lib.isDerivation drv
           && !(lib.elem (lib.getName drv) legacyCryptoPkgs)
         ) deps;
-      banLegacyCrypto = [
-        "--constraint='asn1-types -any'"
-        "--constraint='asn1-encoding -any'"
-        "--constraint='x509 -any'"
-        "--constraint='x509-validation -any'"
-        "--constraint='pem -any'"
-        "--constraint='hourglass -any'"
-        "--constraint='cryptonite -any'"
-      ];
       cryptostoreCabal = cabal: {
         configureFlags =
           (lib.filter (f: !lib.elem f [
@@ -81,8 +72,7 @@ in
             "+fuse_crypton"
             "-f-use_crypton"
           ]) (cabal.configureFlags or [ ]))
-          ++ [ "-f+use_crypton" ]
-          ++ banLegacyCrypto;
+          ++ [ "-f+use_crypton" ];
         libraryHaskellDepends =
           stripLegacyCrypto (cabal.libraryHaskellDepends or [ ]) ++ useCryptonDeps;
         buildDepends =
