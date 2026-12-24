@@ -33,9 +33,9 @@ in
   cryptostore =
     let
       mobilityCabal = ./cryptostore-0.5.0.0-mobility.cabal;
-      # 51621959174: plan lacked crypton-x509-validation >=1.7.5 (buildDepends alone insufficient).
+      # 51621959174: validation must be in libraryHaskellDepends; 51622860902: no callHackage 1.7.7 (not in all-cabal-hashes).
       cryptonX509Validation =
-        hl.markUnbroken (hl.doJailbreak (super.callHackage "crypton-x509-validation" "1.7.7" { }));
+        hl.markUnbroken (hl.doJailbreak super.crypton-x509-validation);
       # Cabal-8010: conditional use_crypton deps need overrideCabal Haskell deps (51619154790).
       useCryptonDeps = with super; [
         crypton

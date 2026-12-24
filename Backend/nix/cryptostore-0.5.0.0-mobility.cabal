@@ -70,7 +70,7 @@ library
                      , crypton-asn1-types >= 0.4.1 && < 0.5
                      , crypton-pem >= 0.2.4 && <0.4
                      , crypton-x509 >= 1.7.5
-                     , crypton-x509-validation >= 1.7.5
+                     , crypton-x509-validation >= 1.6.14
                      , time-hourglass
   else
     build-depends:     cryptonite >=0.26
