@@ -82,9 +82,20 @@ in
   euler-hs =
     let
       loggerGhc910Patch = ./patches/euler-hs-logger-ghc910.patch;
+      # cryptostore (-use_crypton) pulls legacy x509 into cabal2nix closure; euler.cabal already has crypton-x509.
+      legacyX509Pkgs = [
+        "x509"
+        "x509-store"
+        "x509-validation"
+      ];
+      stripLegacyX509 = deps:
+        lib.filter (
+          drv:
+          drv != null && lib.isDerivation drv && !(lib.elem (lib.getName drv) legacyX509Pkgs)
+        ) deps;
       eulerCabal = cabal: {
-        configureFlags =
-          (cabal.configureFlags or [ ]) ++ [ "--constraint='x509 -any'" ];
+        libraryHaskellDepends = stripLegacyX509 (cabal.libraryHaskellDepends or [ ]);
+        buildDepends = stripLegacyX509 (cabal.buildDepends or [ ]);
       };
       # HttpAPI.hs:187 GHC-83865 — PKCS12 legacy x509 vs TLS crypton-x509 (run 51359647179).
       httpApiP12Fix = ''
