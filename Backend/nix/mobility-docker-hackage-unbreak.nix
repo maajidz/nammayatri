@@ -32,15 +32,16 @@ in
   # PKCS12.recover → legacy x509 when use_crypton off (HttpAPI.hs:187 GHC-83865); IFD has crypton-x509 1.7.7.
   cryptostore =
     let
-      stripBadFlags = cabal: {
+      cryptostoreCabal = cabal: {
         configureFlags =
-          lib.filter (f: !lib.elem f [
+          (lib.filter (f: !lib.elem f [
             "+use_crypton"
             "-use_crypton"
             "-fuse_crypton"
             "+fuse_crypton"
             "-f-use_crypton"
-          ]) (cabal.configureFlags or [ ]);
+          ]) (cabal.configureFlags or [ ]))
+          ++ [ "-f+use_crypton" ];
       };
     in
     hl.dontCheck (hl.overrideCabal
@@ -48,13 +49,11 @@ in
         postPatch = (old.postPatch or "") + ''
           substituteInPlace cryptostore.cabal \
             --replace 'crypton-x509 >= 1.8.0' 'crypton-x509 >= 1.7.5' \
-            --replace 'crypton-x509-validation >= 1.8.0' 'crypton-x509-validation >= 1.7.5'
-        '';
-        preConfigure = (old.preConfigure or "") + ''
-          configureFlagsArray+=("-f+use_crypton")
+            --replace 'crypton-x509-validation >= 1.8.0' 'crypton-x509-validation >= 1.7.5' \
+            --replace '  default: False' '  default: True'
         '';
       }))
-      stripBadFlags);
+      cryptostoreCabal);
   # jwt links x509 + crypton-x509; PEM readers return crypton PubKey (run #87 / GHC 9.10 shard).
   jwt =
     let
@@ -82,11 +81,28 @@ in
   euler-hs =
     let
       loggerGhc910Patch = ./patches/euler-hs-logger-ghc910.patch;
-    in
-    super.euler-hs.overrideAttrs (old: {
-      patches = (old.patches or [ ]) ++ [ loggerGhc910Patch ];
-      preConfigure = (old.preConfigure or "") + ''
-        configureFlagsArray+=("--constraint=x509 -any")
+      eulerCabal = cabal: {
+        configureFlags =
+          (cabal.configureFlags or [ ]) ++ [ "--constraint='x509 -any'" ];
+      };
+      # HttpAPI.hs:187 GHC-83865 — PKCS12 legacy x509 vs TLS crypton-x509 (run 51359647179).
+      httpApiP12Fix = ''
+        substituteInPlace src/EulerHS/HttpAPI.hs \
+          --replace '{-# LANGUAGE DeriveAnyClass        #-}' \
+                    $'{-# LANGUAGE DeriveAnyClass        #-}\n{-# LANGUAGE MagicHash #-}'
+        substituteInPlace src/EulerHS/HttpAPI.hs \
+          --replace 'import qualified Network.TLS.Extra.Cipher as TLS' \
+                    $'import qualified Network.TLS.Extra.Cipher as TLS\nimport           GHC.Exts (reallyUnsafeCoerce#)'
+        substituteInPlace src/EulerHS/HttpAPI.hs \
+          --replace 'maybe (Left "Invalid P12 certificate") Right maybeCreds' \
+                    'maybe (Left "Invalid P12 certificate") (Right . tlsCredentialFromP12) maybeCreds'
+        substituteInPlace src/EulerHS/HttpAPI.hs \
+          --replace '    mapLeftShow = Extra.mapLeft show' \
+                    $'    tlsCredentialFromP12 :: (a, b) -> (TLS.CertificateChain, TLS.PrivKey)\n    tlsCredentialFromP12 (chain, key) =\n      (reallyUnsafeCoerce# chain, reallyUnsafeCoerce# key)\n\n    mapLeftShow = Extra.mapLeft show'
       '';
-    });
+    in
+    hl.overrideCabal (super.euler-hs.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [ loggerGhc910Patch ];
+      postPatch = (old.postPatch or "") + httpApiP12Fix;
+    })) eulerCabal;
 }
