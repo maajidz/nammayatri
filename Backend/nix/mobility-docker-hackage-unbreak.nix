@@ -46,6 +46,27 @@ in
         cryptonX509Validation
         time-hourglass
       ];
+      # cabal2nix keeps else-branch legacy deps; 51625610248 DistinguishedName asn1 vs crypton-asn1 clash.
+      legacyCryptoPkgs = [
+        "asn1-types"
+        "asn1-encoding"
+        "x509"
+        "x509-validation"
+        "pem"
+        "hourglass"
+        "cryptonite"
+      ];
+      stripLegacyCrypto = deps:
+        lib.filter (drv: !(lib.elem (lib.getName drv) legacyCryptoPkgs)) deps;
+      banLegacyCrypto = [
+        "--constraint='asn1-types -any'"
+        "--constraint='asn1-encoding -any'"
+        "--constraint='x509 -any'"
+        "--constraint='x509-validation -any'"
+        "--constraint='pem -any'"
+        "--constraint='hourglass -any'"
+        "--constraint='cryptonite -any'"
+      ];
       cryptostoreCabal = cabal: {
         configureFlags =
           (lib.filter (f: !lib.elem f [
@@ -55,10 +76,12 @@ in
             "+fuse_crypton"
             "-f-use_crypton"
           ]) (cabal.configureFlags or [ ]))
-          ++ [ "-f+use_crypton" ];
+          ++ [ "-f+use_crypton" ]
+          ++ banLegacyCrypto;
         libraryHaskellDepends =
-          (cabal.libraryHaskellDepends or [ ]) ++ [ cryptonX509Validation ];
-        buildDepends = (cabal.buildDepends or [ ]) ++ useCryptonDeps;
+          stripLegacyCrypto (cabal.libraryHaskellDepends or [ ]) ++ useCryptonDeps;
+        buildDepends =
+          stripLegacyCrypto (cabal.buildDepends or [ ]) ++ useCryptonDeps;
       };
     in
     hl.dontCheck (
