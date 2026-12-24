@@ -5,8 +5,38 @@ let
   hl = pkgs.haskell.lib;
   unbreak = name: ver:
     hl.markUnbroken (hl.doJailbreak (super.callHackage name ver { }));
+  # crypton-x509-{store,validation} still declare asn1-types/encoding (51632368708 DistinguishedName).
+  legacyAsn1Pkgs = [ "asn1-types" "asn1-encoding" ];
+  stripLegacyAsn1 = deps:
+    lib.filter (
+      drv:
+      drv != null && lib.isDerivation drv
+      && !(lib.elem (lib.getName drv) legacyAsn1Pkgs)
+    ) deps;
+  swapLegacyAsn1Cabal = cabal: {
+    libraryHaskellDepends =
+      stripLegacyAsn1 (cabal.libraryHaskellDepends or [ ]) ++ [
+        super."crypton-asn1-types"
+        super."crypton-asn1-encoding"
+      ];
+  };
+  mkCryptonX509Ext = pname: drv:
+    hl.dontCheck (hl.markUnbroken (
+      (hl.overrideCabal (hl.doJailbreak drv) swapLegacyAsn1Cabal).overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace ${pname}.cabal \
+            --replace 'asn1-types' 'crypton-asn1-types' \
+            --replace 'asn1-encoding' 'crypton-asn1-encoding'
+        '';
+      })
+    ));
+  cryptonX509StoreMobility = mkCryptonX509Ext "crypton-x509-store" super."crypton-x509-store";
+  cryptonX509ValidationMobility =
+    mkCryptonX509Ext "crypton-x509-validation" super."crypton-x509-validation";
 in
 {
+  crypton-x509-store = cryptonX509StoreMobility;
+  crypton-x509-validation = cryptonX509ValidationMobility;
   int-cast = unbreak "int-cast" "0.2.0.0";
   wire-streams = unbreak "wire-streams" "0.1.1.0";
   record-dot-preprocessor =
@@ -33,11 +63,6 @@ in
   cryptostore =
     let
       mobilityCabal = ./cryptostore-0.5.0.0-mobility.cabal;
-      cryptonPackageImportsPatch = ./patches/cryptostore-use-crypton-package-imports.patch;
-      # 51621959174: validation must be in libraryHaskellDepends; 51622860902: no callHackage 1.7.7 (not in all-cabal-hashes).
-      # Nix parses crypton-x509 as subtraction; 51626377585 null in libraryHaskellDepends.
-      cryptonX509Validation =
-        hl.markUnbroken (hl.doJailbreak super."crypton-x509-validation");
       # Cabal-8010: conditional use_crypton deps need overrideCabal Haskell deps (51619154790).
       useCryptonDeps = [
         super.crypton
@@ -45,7 +70,8 @@ in
         super."crypton-asn1-types"
         super."crypton-pem"
         super."crypton-x509"
-        cryptonX509Validation
+        cryptonX509StoreMobility
+        cryptonX509ValidationMobility
         super."time-hourglass"
       ];
       # cabal2nix keeps else-branch legacy deps; 51625610248 DistinguishedName asn1 vs crypton-asn1 clash.
@@ -84,7 +110,6 @@ in
       (hl.overrideCabal (hl.doJailbreak super.cryptostore) cryptostoreCabal).overrideAttrs (old: {
         # Inner editedCabalFile lost across overrideCabal (51621023154: rev1 still >=1.8).
         editedCabalFile = mobilityCabal;
-        patches = (old.patches or [ ]) ++ [ cryptonPackageImportsPatch ];
         postPatch = (old.postPatch or "") + ''
           echo "mobility-docker: apply cryptostore mobility cabal after jailbreak"
           cp ${mobilityCabal} cryptostore.cabal
