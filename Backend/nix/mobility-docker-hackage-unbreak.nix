@@ -68,12 +68,25 @@ in
     hl.dontCheck (base.overrideAttrs (old: {
       postPatch = (old.postPatch or "") + swapX509Cabal;
     }));
-  # GHC 9.10: Data.Text.show clashes with Prelude.show in enum ToJSON (shared-kernel; 51699171570, 51754808315).
+  # GHC 9.10: Data.Text.show clashes with Prelude.show (GHC-87543; shared-kernel mobility-core).
+  # Audit: unqualified Data.Text (+ Prelude) with bare show — qualify imports or hide Text.show.
   mobility-core = super.mobility-core.overrideAttrs (old: {
     postPatch = (old.postPatch or "") + ''
       substituteInPlace src/Kernel/External/AadhaarVerification/Types.hs \
         --replace 'import Data.Text as T' 'import qualified Data.Text as T'
       substituteInPlace src/Kernel/External/ChallanSearch/Types.hs \
+        --replace 'import Data.Text as T' 'import qualified Data.Text as T'
+      substituteInPlace src/Kernel/External/Maps/Types.hs \
+        --replace 'import Data.Text' 'import Data.Text hiding (show)'
+      substituteInPlace src/Kernel/External/Maps/Interface/Types.hs \
+        --replace 'import Data.Text' 'import Data.Text hiding (show)'
+      substituteInPlace src/Kernel/External/Maps/NextBillion/Route.hs \
+        --replace 'import Data.Text as T' 'import qualified Data.Text as T'
+      substituteInPlace src/Kernel/Storage/Clickhouse/Queries.hs \
+        --replace 'import Data.Text as T hiding (null)' 'import qualified Data.Text as T hiding (null)'
+      substituteInPlace src/Kernel/Tools/Metrics/CoreMetrics.hs \
+        --replace 'import Data.Text as DT' 'import qualified Data.Text as DT'
+      substituteInPlace src/Kernel/Types/Version.hs \
         --replace 'import Data.Text as T' 'import qualified Data.Text as T'
     '';
   });
