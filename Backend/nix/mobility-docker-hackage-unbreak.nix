@@ -68,10 +68,12 @@ in
     hl.dontCheck (base.overrideAttrs (old: {
       postPatch = (old.postPatch or "") + swapX509Cabal;
     }));
-  # GHC 9.10: Data.Text.show clashes with Prelude.show (shared-kernel Types.hs; run 51699171570).
+  # GHC 9.10: Data.Text.show clashes with Prelude.show in enum ToJSON (shared-kernel; 51699171570, 51754808315).
   mobility-core = super.mobility-core.overrideAttrs (old: {
     postPatch = (old.postPatch or "") + ''
       substituteInPlace src/Kernel/External/AadhaarVerification/Types.hs \
+        --replace 'import Data.Text as T' 'import qualified Data.Text as T'
+      substituteInPlace src/Kernel/External/ChallanSearch/Types.hs \
         --replace 'import Data.Text as T' 'import qualified Data.Text as T'
     '';
   });
